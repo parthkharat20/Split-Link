@@ -80,7 +80,9 @@ def _signed_swap_or_wait(
 
 def test_reauthorize_rotation_swap_and_full_offline_dispute_verification():
     gw = MockPayPalGateway()
+    ref_d = date(2026, 12, 2)
     app.dependency_overrides[get_gateway] = lambda: gw
+    app.dependency_overrides[get_current_date] = lambda: ref_d
     try:
         client = TestClient(app)
         create = client.post(
@@ -119,8 +121,6 @@ def test_reauthorize_rotation_swap_and_full_offline_dispute_verification():
         assert reauth["reauth_epoch"] == 1
 
         # Tier-2 (>30 days) notice on delayed item
-        ref_d = date(2026, 12, 2)
-        app.dependency_overrides[get_current_date] = lambda: ref_d
         n_res = client.post(
             "/api/supplier/parse-notice",
             json={
@@ -176,7 +176,9 @@ def test_reauthorize_rotation_swap_and_full_offline_dispute_verification():
 
 def test_timeout_intent_recovery_and_ftc_tier2_autovoid():
     gw = MockPayPalGateway()
+    t0 = date(2026, 12, 2)
     app.dependency_overrides[get_gateway] = lambda: gw
+    app.dependency_overrides[get_current_date] = lambda: t0
     try:
         client = TestClient(app)
         create = client.post(
@@ -217,8 +219,6 @@ def test_timeout_intent_recovery_and_ftc_tier2_autovoid():
         assert client.post(f"/api/orders/{oid}/ship-partial").status_code == 200
 
         # Dispatch Tier-2 notice (>30d) then fast-forward clock past deadline -> auto-void
-        t0 = date(2026, 12, 2)
-        app.dependency_overrides[get_current_date] = lambda: t0
         n_res = client.post(
             "/api/supplier/parse-notice",
             json={
@@ -281,3 +281,13 @@ def test_spa_path_traversal_containment_and_pki_rejection(tmp_path: Path):
         assert not (dist_root / "../../README.md").resolve().is_relative_to(dist_root)
     finally:
         main_mod.FRONTEND_DIST = orig_dist
+
+
+def test_clock_injection_resists_future_wall_clock(monkeypatch):
+    """Ensure injected get_current_date keeps Tier-2 delays deterministic when wall clock shifts."""
+    from datetime import datetime, timezone
+    import backend.clock as clock_mod
+
+    monkeypatch.setattr(clock_mod, "get_utc_now", lambda: datetime(2027, 3, 15, 12, 0, tzinfo=timezone.utc))
+    test_reauthorize_rotation_swap_and_full_offline_dispute_verification()
+    test_timeout_intent_recovery_and_ftc_tier2_autovoid()

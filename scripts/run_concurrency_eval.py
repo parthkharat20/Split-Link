@@ -14,7 +14,9 @@ from datetime import datetime, timezone
 import argparse
 import json
 import math
+import os
 from pathlib import Path
+import platform
 import statistics
 import sys
 import tempfile
@@ -431,19 +433,64 @@ def run_crash_timeout_matrix() -> List[Dict[str, Any]]:
     return outcomes
 
 
+def run_lock_contention_ablation_reps(
+    worker_counts: Tuple[int, ...] = (2, 4, 8, 16),
+    rtt_ms_list: Tuple[int, ...] = (100, 200),
+    reps: int = 5,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Run lock-contention ablation across `reps` repetitions and compute mean/stdev."""
+    all_runs: List[List[Dict[str, Any]]] = [
+        run_lock_contention_ablation(worker_counts, rtt_ms_list) for _ in range(max(1, reps))
+    ]
+    agg: List[Dict[str, Any]] = []
+    for idx, template in enumerate(all_runs[0]):
+        speedups = [run[idx]["throughput_speedup_x"] for run in all_runs]
+        coarse_walls = [run[idx]["coarse_blocking"]["wall_ms"] for run in all_runs]
+        split_walls = [run[idx]["split_phase"]["wall_ms"] for run in all_runs]
+        coarse_locks = [run[idx]["coarse_blocking"]["avg_lock_hold_ms"] for run in all_runs]
+        split_locks = [run[idx]["split_phase"]["avg_lock_hold_ms"] for run in all_runs]
+        agg.append(
+            {
+                "simulated_rtt_ms": template["simulated_rtt_ms"],
+                "workers": template["workers"],
+                "reps": len(all_runs),
+                "speedup_runs": speedups,
+                "speedup_mean_x": round(statistics.mean(speedups), 2),
+                "speedup_stdev_x": round(statistics.stdev(speedups), 2) if len(speedups) > 1 else 0.0,
+                "coarse_wall_mean_ms": round(statistics.mean(coarse_walls), 2),
+                "coarse_wall_stdev_ms": round(statistics.stdev(coarse_walls), 2) if len(coarse_walls) > 1 else 0.0,
+                "split_wall_mean_ms": round(statistics.mean(split_walls), 2),
+                "split_wall_stdev_ms": round(statistics.stdev(split_walls), 2) if len(split_walls) > 1 else 0.0,
+                "coarse_lock_mean_ms": round(statistics.mean(coarse_locks), 2),
+                "split_lock_mean_ms": round(statistics.mean(split_locks), 2),
+            }
+        )
+    return all_runs[0], agg
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Split-Link concurrency and crash-recovery evaluation.")
     parser.add_argument("--output", default=str(ROOT / "results" / "concurrency_crash_eval.json"))
+    parser.add_argument("--reps", type=int, default=5, help="Repetitions for lock contention ablation (default: 5)")
     args = parser.parse_args()
 
     races = run_same_order_barrier_races((2, 4, 8, 16))
-    ablation = run_lock_contention_ablation((2, 4, 8, 16), (100, 200))
+    ablation, ablation_stats = run_lock_contention_ablation_reps((2, 4, 8, 16), (100, 200), reps=args.reps)
     crashes = run_crash_timeout_matrix()
 
     report = {
         "executed_at_utc": datetime.now(timezone.utc).isoformat(),
+        "environment": {
+            "platform": platform.platform(),
+            "machine": platform.machine(),
+            "cpu_count": os.cpu_count(),
+            "python": platform.python_version(),
+            "rtt_simulation": "synthetic time.sleep in MockPayPalGateway (in-process TestClient)",
+            "ablation_reps": args.reps,
+        },
         "barrier_races": races,
         "lock_contention_ablation": ablation,
+        "lock_contention_ablation_reps": ablation_stats,
         "crash_timeout_matrix": crashes,
         "summary": {
             "total_race_scenarios": len(races),
@@ -453,6 +500,7 @@ def main() -> None:
                 + sum(c["conservation_errors"] for c in crashes)
             ),
             "max_speedup_x": max(a["throughput_speedup_x"] for a in ablation),
+            "max_mean_speedup_x": max(s["speedup_mean_x"] for s in ablation_stats),
             "crash_cases_passed": len(crashes),
         },
     }
@@ -461,12 +509,12 @@ def main() -> None:
     out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Saved: {out_path}")
     print(f"Summary: {json.dumps(report['summary'])}")
-    for row in ablation:
+    for srow in ablation_stats:
         print(
-            f"  RTT={row['simulated_rtt_ms']}ms N={row['workers']}: "
-            f"coarse={row['coarse_blocking']['wall_ms']}ms (lock={row['coarse_blocking']['avg_lock_hold_ms']}ms) vs "
-            f"split={row['split_phase']['wall_ms']}ms (lock={row['split_phase']['avg_lock_hold_ms']}ms) "
-            f"-> {row['throughput_speedup_x']}x"
+            f"  [reps={srow['reps']}] RTT={srow['simulated_rtt_ms']}ms N={srow['workers']}: "
+            f"speedup={srow['speedup_mean_x']}x +/- {srow['speedup_stdev_x']}x "
+            f"(coarse_wall={srow['coarse_wall_mean_ms']}ms, split_wall={srow['split_wall_mean_ms']}ms, "
+            f"coarse_lock={srow['coarse_lock_mean_ms']}ms, split_lock={srow['split_lock_mean_ms']}ms)"
         )
 
 

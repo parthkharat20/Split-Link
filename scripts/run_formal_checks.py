@@ -7,6 +7,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,7 +49,7 @@ def run_tamarin(spthy_path: Path) -> dict:
     has_warnings = "WARNING:" in combined
 
     return {
-        "theory_file": str(spthy_path.relative_to(ROOT)),
+        "theory_file": str(spthy_path.relative_to(ROOT)) if spthy_path.is_relative_to(ROOT) else str(spthy_path),
         "exit_code": proc.returncode,
         "wellformedness_passed": wellformed_ok and not has_warnings,
         "tamarin_processing_seconds": float(proc_match.group(1)) if proc_match else None,
@@ -56,6 +57,27 @@ def run_tamarin(spthy_path: Path) -> dict:
         "lemmas": lemmas,
         "summary_tail": combined.splitlines()[-25:],
     }
+
+
+def run_restriction_ablation(spthy_path: Path) -> dict:
+    """Test sensitivity of split_link.spthy to removing restriction RetiredAuthCannotBeUsed."""
+    src = spthy_path.read_text(encoding="utf-8")
+    target = (
+        "restriction RetiredAuthCannotBeUsed:\n"
+        "    \"All oid auth0 auth1 h1 #r #u.\n"
+        "        ChainedReauth(oid, auth0, auth1, h1) @ r & UseAuth(oid, auth0) @ u ==> u < r\""
+    )
+    if target not in src:
+        raise RuntimeError("Expected RetiredAuthCannotBeUsed restriction block not found")
+    with tempfile.TemporaryDirectory(prefix="splitlink_ablation_") as tmp_dir:
+        tmp_spthy = Path(tmp_dir) / "split_link_without_retired_res.spthy"
+        tmp_spthy.write_text(
+            src.replace(target, "/* Removed RetiredAuthCannotBeUsed for restriction ablation */"),
+            encoding="utf-8",
+        )
+        res = run_tamarin(tmp_spthy)
+        res["theory_file"] = "formal/split_link.spthy (without RetiredAuthCannotBeUsed)"
+        return res
 
 
 def main() -> None:
@@ -73,6 +95,7 @@ def main() -> None:
 
     naive_res = run_tamarin(ROOT / "formal" / "naive_split_capture.spthy")
     split_link_res = run_tamarin(ROOT / "formal" / "split_link.spthy")
+    ablation_res = run_restriction_ablation(ROOT / "formal" / "split_link.spthy")
     z3_rows = z3_protocol_check.run_all()
 
     report = {
@@ -84,6 +107,7 @@ def main() -> None:
         "tamarin": {
             "naive_split_capture": naive_res,
             "split_link_protocol": split_link_res,
+            "restriction_ablation_no_retired_auth": ablation_res,
         },
         "z3_bounded": {
             "results": z3_rows,
@@ -101,7 +125,11 @@ def main() -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Saved: {out_path}")
-    for label, block in (("naive", naive_res), ("split_link", split_link_res)):
+    for label, block in (
+        ("naive", naive_res),
+        ("split_link", split_link_res),
+        ("no_retired_res", ablation_res),
+    ):
         print(f"Tamarin [{label}] wf_ok={block['wellformedness_passed']} time={block['tamarin_processing_seconds']}s")
         for lem in block["lemmas"]:
             print(f"  - {lem['lemma']} ({lem['quantifier']}): {lem['status']} ({lem['steps']} steps)")

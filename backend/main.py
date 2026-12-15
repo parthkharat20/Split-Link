@@ -259,6 +259,7 @@ def create_order(
     req: OrderCreateRequest,
     db: Session = Depends(get_db),
     gateway: PayPalGatewayInterface = Depends(get_gateway),
+    current_date: date = Depends(get_current_date),
 ):
     """Create PayPal order (`intent=AUTHORIZE`), lock Cart Merkle root, and issue session credentials."""
     _, pk_m = get_merchant_keypair()
@@ -321,7 +322,7 @@ def create_order(
     )
 
     buyer_access_token = secrets.token_urlsafe(24)
-    now = datetime.now(timezone.utc)
+    promised_base = datetime(current_date.year, current_date.month, current_date.day, tzinfo=timezone.utc)
     order_model = OrderModel(
         paypal_order_id=paypal_order_id,
         total_cents=total_cents,
@@ -332,7 +333,7 @@ def create_order(
         buyer_token_hash=_sha256_hex(buyer_access_token),
         merchant_pubkey=pk_m,
         cart_merkle_root=cart_tree.root_hex,
-        promised_ship_at=now + timedelta(days=2),
+        promised_ship_at=promised_base + timedelta(days=2),
         reauth_epoch=0,
         currency=req.currency,
         status=OrderStatus.CREATED,

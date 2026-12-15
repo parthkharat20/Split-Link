@@ -2,13 +2,13 @@
 
 **Status:** Formally Verified Specification (`CHECKPOINT 2 — Tamarin & Z3 Verified; pre-runtime implementation`)  
 **Scope:** Multi-stage deferred payment authorization, split-shipment captures, reauthorization chains, and FTC 16 CFR Part 435 buyer consent binding.  
-**Reference Empirical Anchor:** [`evidence/paypal-sandbox-run.json`](file:///Users/parthkharat/Desktop/ETH/AuthHorizon/evidence/paypal-sandbox-run.json) (`PayPal REST v2 Sandbox`).
+**Reference Empirical Anchor:** [`evidence/paypal-sandbox-run.json`](../evidence/paypal-sandbox-run.json) (`PayPal REST v2 Sandbox`).
 
 ---
 
 ## 1. Empirical Grounding: What the External Payment Provider Guarantees (and Omits)
 
-From recorded PayPal REST v2 Sandbox traces in [`evidence/paypal-sandbox-run.json`](file:///Users/parthkharat/Desktop/ETH/AuthHorizon/evidence/paypal-sandbox-run.json):
+From recorded PayPal REST v2 Sandbox traces in [`evidence/paypal-sandbox-run.json`](../evidence/paypal-sandbox-run.json):
 * Creating and authorizing a split-shipment order yields an external `paypal_order_id` (e.g., `7U891083XF6499917`), an authorization handle `auth_0` (e.g., `2132789866529943B`), gross hold `amount` (`"90.00"` USD = `9000` cents), `status`, and `expiration_time` (`29` days after creation, e.g., `2026-11-10T08:24:56Z` $\to$ `2026-12-09T08:24:56Z`).
 * `GET /v2/payments/authorizations/{id}` returns gross `amount` and `status` (`CREATED`, `PARTIALLY_CAPTURED`, `CAPTURED`, `VOIDED`), **not** `remaining_amount` and **not** individual SKU line items or buyer re-consent proofs.
 * A sequence of partial captures (`POST /v2/payments/authorizations/{auth_id}/capture`) settles funds up to `total_cents`, after which a `3`-day honor expiry requires calling `/reauthorize`—generating a distinct authorization handle `auth_1 != auth_0`.
@@ -49,7 +49,7 @@ At checkout authorization (`r = 0`), $B$ inspects the exact cart manifest and si
 $$\text{AuthCommit} = \{\texttt{order\_ref},\; \texttt{auth\_0},\; H_{\text{cart}},\; \texttt{total\_cents},\; \texttt{promised\_ship\_ts},\; pk_B,\; pk_M\}$$
 $$\sigma_{B,\text{init}} = \text{Sign}(sk_B,\; H(\texttt{"SPLITLINK\_INIT\_V1"} \parallel \text{Canonical}(\text{AuthCommit})))$$
 
-**PKI Role-Domain Separation Invariant ($pk_B \neq pk_M$):** Buyer keys and merchant keys MUST belong to disjoint PKI role domains, and checkout authorization MUST reject any order where $pk_B = pk_M$. During Tamarin verification ([`formal/split_link.spthy`](file:///Users/parthkharat/Desktop/ETH/AuthHorizon/formal/split_link.spthy#L18-L35)), sharing a single key registry `!Ltk($Agent, ~sk)` allowed an adversary holding a leaked merchant key (`Reveal_Merchant_Key($M)`) to instantiate `$B = $M` and falsify `P1` and `P3` in `16` steps. Enforcing disjoint registration domains (`Register_Buyer_Key` / `Register_Merchant_Key` in Tamarin and $pk_B \neq pk_M$ validation at runtime) closes this key-confusion attack.
+**PKI Role-Domain Separation Invariant ($pk_B \neq pk_M$):** Buyer keys and merchant keys MUST belong to disjoint PKI role domains, and checkout authorization MUST reject any order where $pk_B = pk_M$. During Tamarin verification ([`formal/split_link.spthy`](../formal/split_link.spthy#L18-L35)), sharing a single key registry `!Ltk($Agent, ~sk)` allowed an adversary holding a leaked merchant key (`Reveal_Merchant_Key($M)`) to instantiate `$B = $M` and falsify `P1` and `P3` in `16` steps. Enforcing disjoint registration domains (`Register_Buyer_Key` / `Register_Merchant_Key` in Tamarin and $pk_B \neq pk_M$ validation at runtime) closes this key-confusion attack.
 
 ### 3.2 Reauthorization Lineage Chain (`P2`)
 Let $r \ge 0$ index the authorization epoch:
@@ -116,5 +116,5 @@ These exact properties define the formal lemmas checked in **`formal/`** (Tamari
 
 | Layer | Baseline Subject | `Split-Link` Treatment |
 | :--- | :--- | :--- |
-| **Symbolic Protocol (`formal/`, verified in `results/formal_verification.json`)** | Standard CaaS split-capture (currency cap only at $P$, no Merkle cart, unlinked `/reauthorize`, boolean opt-out, server-only log). | Tamarin `1.12.0`: `naive_split_capture.spthy` verifies reachability (`8` steps, `1.16s`) and falsifies `P1–P4` (`7, 16, 5, 6` steps); `split_link.spthy` verifies `3` honest traces (`25, 9, 13` steps) + `4` safety lemmas (`111, 11, 77, 12` steps, `16.85s`). Z3 `STEPS=6`: `5/5 sat` (`15.98–45.43 ms`) vs. `5/5 unsat` (`23.45–25.63 ms`). |
-| **Executable Code** | Frozen tag `v0-hackathon` (`10/10` exploited in [`results/baseline.json`](file:///Users/parthkharat/Desktop/ETH/AuthHorizon/results/baseline.json)). | FastAPI + SQLite `Split-Link` implementation achieving `0/10` on baseline exploits + zero violations across `Hypothesis` model-to-code conformance (`300` episodes × `25` steps) + `Barrier` concurrency (`2/4/8/16` workers). *(Pending Day 4+)* |
+| **Symbolic Protocol (`formal/`, [`results/formal_verification.json`](../results/formal_verification.json))** | Standard CaaS split-capture (currency cap only at $P$, no Merkle cart, unlinked `/reauthorize`, boolean opt-out, server-only log). | Tamarin `1.12.0`: `naive_split_capture.spthy` verifies reachability (`8` steps, `1.07s`) and falsifies `P1–P4` (`7, 16, 5, 6` steps); `split_link.spthy` verifies `3` honest traces (`25, 9, 13` steps) + `4` safety lemmas (`111, 11, 77, 12` steps, `17.35s`, under single-hop ideal-crypto assumptions and `RetiredAuthCannotBeUsed`). Z3 `STEPS=6`: `5/5 sat` (`16.48–20.68 ms`) vs. `5/5 unsat` (`23.86–25.60 ms`). |
+| **Executable Code** | Frozen tag `v0-hackathon` (`10/10` exploited in [`results/baseline.json`](../results/baseline.json)). | FastAPI + SQLite `Split-Link` implementation (`0/10` on baseline exploits in [`results/split_link_exploits.json`](../results/split_link_exploits.json), `7` paired authenticated attack-and-control tests, `0` violations across `306` Hypothesis episodes / `6,626` transitions in [`results/conformance_pbt.json`](../results/conformance_pbt.json), and `0` conservation errors across `8` `Barrier(2/4/8/16)` race scenarios and `6` crash tests in [`results/concurrency_crash_eval.json`](../results/concurrency_crash_eval.json)). |
