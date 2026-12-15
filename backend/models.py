@@ -29,13 +29,13 @@ from backend.clock import get_reference_date
 from backend.protocol.money import cents_to_dollars, to_cents
 
 
-# ── SQLAlchemy Base ──────────────────────────────────────────────
+# SQLAlchemy Base
 
 class Base(DeclarativeBase):
     pass
 
 
-# ── Enums ────────────────────────────────────────────────────────
+# Enums
 
 class OrderStatus(str, enum.Enum):
     CREATED = "CREATED"
@@ -79,7 +79,7 @@ class GatewayIntentState(str, enum.Enum):
     ABORTED = "ABORTED"
 
 
-# ── ORM Models ───────────────────────────────────────────────────
+# ORM Models
 
 class OrderModel(Base):
     __tablename__ = "orders"
@@ -399,7 +399,7 @@ class GatewayIntentModel(Base):
     order = relationship("OrderModel", back_populates="gateway_intents")
 
 
-# ── Pydantic Schemas ─────────────────────────────────────────────
+# Pydantic Schemas
 
 class LineItemSchema(BaseModel):
     sku: str

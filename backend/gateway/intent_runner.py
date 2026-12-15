@@ -3,8 +3,8 @@ Split-Phase Gateway Coordinator (`GatewayIntent` Durable Outbox + Short SQLite L
 
 Separates DB reservation/validation (Phase A), external gateway RPC + reconciler
 verification without holding SQLite write locks (Phase B), and atomic settlement
-(Phase C). Also exposes an explicit `coarse_blocking` mode strictly for Day 6
-latency/contention ablation benchmarks.
+(Phase C). Also exposes an explicit `coarse_blocking` mode for
+latency and contention ablation benchmarks.
 """
 
 from contextlib import contextmanager

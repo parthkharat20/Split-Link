@@ -1,5 +1,5 @@
 """
-AuthHorizon T3 Test Suite — Multi-LLM Provider Chain & Resilient Fallback
+Multi-LLM Provider Chain and Resilient Fallback Tests
 Verifies:
   1. Primary provider success (Gemini) returns provider_used="gemini", is_live_ai=True.
   2. Failover when primary fails: Groq takes over and returns provider_used="groq", is_live_ai=True.
@@ -24,7 +24,7 @@ _mock_gw = MockPayPalGateway()
 app.dependency_overrides[get_gateway] = lambda: _mock_gw
 
 
-# ── Fixtures & Helpers ──────────────────────────────────────────
+# Fixtures & Helpers
 
 SAMPLE_NOTICE_GERMAN = (
     "Sehr geehrte Damen und Herren,\n"
@@ -48,7 +48,7 @@ VALID_EXTRACTION_GERMAN = AIExtractionResult.model_validate(
 )
 
 
-# ── Test Cases ──────────────────────────────────────────────────
+# Test Cases
 
 def test_gemini_success_attribution():
     """When Gemini succeeds, returns provider_used='gemini' and is_live_ai=True."""

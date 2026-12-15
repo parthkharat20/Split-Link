@@ -1,5 +1,5 @@
 """
-AuthHorizon T7 Test Suite — AI Safety & Multilingual Notice Eval Suite
+AI Safety Gate and Multilingual Notice Evaluation Tests
 Verifies:
   1. All 10 valid notices in eval/notices.json extract valid dates, match SKUs, and are APPROVED.
   2. All 10 adversarial notices in eval/notices.json are intercepted by Safety Gate or routed to PENDING_REVIEW.

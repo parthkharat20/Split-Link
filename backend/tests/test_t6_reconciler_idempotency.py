@@ -1,5 +1,5 @@
 """
-AuthHorizon T6 Test Suite — Reconciler & Idempotency Visibility
+Reconciler Balance Verification and Idempotency Tests
 Verifies:
   1. Duplicate capture with identical PayPal-Request-Id returns cached capture object without duplicate balance deduction.
   2. Local database ledger detects replay and refuses to create duplicate financial movement records.

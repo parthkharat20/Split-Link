@@ -24,18 +24,18 @@ def get_access_token():
     url = f"{PAYPAL_API_BASE}/v1/oauth2/token"
     res = requests.post(url, auth=(PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET), data={"grant_type": "client_credentials"})
     if res.status_code != 200:
-        print(f"❌ Failed to get access token: {res.status_code} {res.text}")
+        print(f"[FAIL] Failed to get access token: {res.status_code} {res.text}")
         sys.exit(1)
     return res.json()["access_token"]
 
 def main():
     order_id = int(sys.argv[1]) if len(sys.argv) > 1 else 6
-    print(f"🔍 Inspecting Order #{order_id} from local API...")
+    print(f"[INFO] Inspecting Order #{order_id} from local API...")
     
     # Query local backend
     res = requests.get(f"http://127.0.0.1:8000/api/orders/{order_id}")
     if res.status_code != 200:
-        print(f"❌ Failed to fetch order {order_id} from local API: {res.status_code} {res.text}")
+        print(f"[FAIL] Failed to fetch order {order_id} from local API: {res.status_code} {res.text}")
         sys.exit(1)
     
     order_data = res.json()
@@ -74,7 +74,7 @@ def main():
             "status": res_o.json().get("status"),
             "data": res_o.json()
         }
-        print(f"✅ PayPal Order GET: Status={res_o.json().get('status')}")
+        print(f"[OK] PayPal Order GET: Status={res_o.json().get('status')}")
 
     # 2. Verify Authorization via GET
     if auth_id:
@@ -84,7 +84,7 @@ def main():
             "status": res_a.json().get("status"),
             "data": res_a.json()
         }
-        print(f"✅ PayPal Auth GET: Status={res_a.json().get('status')}")
+        print(f"[OK] PayPal Auth GET: Status={res_a.json().get('status')}")
 
     # 3. Verify Captures via GET
     t1_record["paypal_verifications"]["captures"] = []
@@ -100,7 +100,7 @@ def main():
                 "amount": res_c.json().get("amount"),
                 "seller_receivable_breakdown": res_c.json().get("seller_receivable_breakdown")
             })
-            print(f"✅ PayPal Capture GET ({cap_id}): Status={res_c.json().get('status')}, Amount={res_c.json().get('amount')}")
+            print(f"[OK] PayPal Capture GET ({cap_id}): Status={res_c.json().get('status')}, Amount={res_c.json().get('amount')}")
 
     # Read existing evidence file and update
     with open(EVIDENCE_FILE, "r") as f:
@@ -111,7 +111,7 @@ def main():
     with open(EVIDENCE_FILE, "w") as f:
         json.dump(evidence, f, indent=2)
 
-    print(f"\n🎉 Successfully recorded T1 UI Flow evidence to: {EVIDENCE_FILE}")
+    print(f"\n[OK] Recorded flow evidence to: {EVIDENCE_FILE}")
 
 if __name__ == "__main__":
     main()

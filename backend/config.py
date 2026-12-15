@@ -15,18 +15,18 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # ── PayPal Sandbox / Live ────────────────────────────────────
+    # PayPal Sandbox / Live
     PAYPAL_CLIENT_ID: str = ""
     PAYPAL_CLIENT_SECRET: str = ""
     PAYPAL_API_BASE: str = "https://api-m.sandbox.paypal.com"
     PAYPAL_WEBHOOK_ID: str = ""
     USE_MOCK_PAYPAL: bool = False
 
-    # ── Anthropic Claude ─────────────────────────────────────────
+    # Anthropic Claude
     ANTHROPIC_API_KEY: str = ""
     ANTHROPIC_MODEL: str = "claude-3-5-sonnet-20241022"
 
-    # ── Application ──────────────────────────────────────────────
+    # Application
     FRONTEND_URL: str = "http://localhost:5173"
     DATABASE_URL: str = "sqlite:///./authhorizon.db"
 

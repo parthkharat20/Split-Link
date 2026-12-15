@@ -1,5 +1,5 @@
 """
-AuthHorizon T5 Test Suite — Split-Link Ed25519 Consent Evidence & Chain Integrity
+Split-Link Ed25519 Consent Evidence and Chain Integrity Tests
 """
 
 import json

@@ -6,7 +6,7 @@ Formal symbolic verification (`Tamarin Prover 1.12.0` + bounded `Z3 5.4.1`) and 
 * **Release Tags:**
   * `v0-hackathon`: Unhardened prototype (`500afad`, `10/10` baseline exploits succeed in [`results/baseline.json`](results/baseline.json)).
   * `v1-split-link-freeze`: Initial freeze (`82b5abe`, intact and unmodified; note time-rot failure post-Dec 2026 fixed in `v1.1`).
-  * `v1.1` (`HEAD`): Adds `create_order` clock injection, [`tests/protocol/test_authenticated_exploits.py`](tests/protocol/test_authenticated_exploits.py), Tamarin restriction ablation, 5-repetition concurrency telemetry, and verified citations.
+  * `v1.1` / `main` (`HEAD`): Adds `create_order` clock injection, [`tests/protocol/test_authenticated_exploits.py`](tests/protocol/test_authenticated_exploits.py), Tamarin restriction ablation, 5-repetition concurrency telemetry, and verified documentation.
 * **Key Documentation:** [`docs/REPORT.md`](docs/REPORT.md) | [`docs/VERIFICATION.md`](docs/VERIFICATION.md) | [`docs/PROTOCOL_SPEC.md`](docs/PROTOCOL_SPEC.md) | [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md)
 
 *(This project focuses solely on payment-protocol verification and transactional consistency; LLM agent indirect prompt-injection benchmarks live separately in `paygate-bench`.)*

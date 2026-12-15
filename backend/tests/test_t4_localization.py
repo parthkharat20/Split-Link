@@ -1,5 +1,5 @@
 """
-AuthHorizon T4 Test Suite — Cross-Border Buyer Localization & Deterministic Safety Gate
+Cross-Border Buyer Localization and Safety Gate Tests
 Verifies:
   1. Standard buyer delay templates for en, ja, de, da all satisfy the non-negotiable safety gate.
   2. Strict placeholder enforcement: {ITEM}, {DATE}, and {AMOUNT} must appear exactly once.
@@ -30,7 +30,7 @@ _mock_gw = MockPayPalGateway()
 app.dependency_overrides[get_gateway] = lambda: _mock_gw
 
 
-# ── Test Suite A: Template Safety Gate & Placeholders ─────────────
+# Test Suite A: Template Safety Gate & Placeholders
 
 def test_standard_templates_all_locales_pass_safety_gate():
     """All 4 standard templates (en, ja, de, da) must strictly pass the financial safety gate."""
@@ -74,7 +74,7 @@ def test_unauthorized_placeholders_rejected():
         validate_buyer_message_template(unauth, locale="en")
 
 
-# ── Test Suite B: Injection of Digits, Symbols, and Words ─────────
+# Test Suite B: Injection of Digits, Symbols, and Words
 
 def test_reject_digits_outside_placeholders():
     """Template text must NOT contain any numbers or digits outside placeholders."""
@@ -117,7 +117,7 @@ def test_reject_multilingual_currency_words():
         validate_buyer_message_template("商品{ITEM}は{DATE}に延期。返金ではなく{AMOUNT}を保持。", locale="ja")
 
 
-# ── Test Suite C: Deterministic Injection & API Verification ──────
+# Test Suite C: Deterministic Injection & API Verification
 
 def test_deterministic_injection_all_locales():
     """Verify that Python code injects exact item name, date, and dollar hold into placeholders."""

@@ -91,7 +91,7 @@ def run_evaluation(
 ):
     ref_date = reference_date or get_reference_date()
     print("=" * 76)
-    print(" AuthHorizon Deterministic Safety Gate & Notice Corpus Suite (Task T7)")
+    print(" Split-Link (AuthHorizon) Deterministic Safety Gate & Notice Corpus Suite")
     print(f" Reference Date: {ref_date.isoformat()}")
     print("=" * 76)
 

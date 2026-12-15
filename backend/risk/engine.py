@@ -10,7 +10,7 @@ from backend.models import OrderModel, LineItemModel
 from datetime import datetime, timezone
 
 
-# ── Deterministic Scoring Weights ──────────────────────────────
+# Deterministic Scoring Weights
 # These are hardcoded constants, NOT learned or AI-derived.
 WEIGHT_FULFILLMENT = 0.50   # Historical on-time delivery rate
 WEIGHT_PORT_CONGESTION = 0.20

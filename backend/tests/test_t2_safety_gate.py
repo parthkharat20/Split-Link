@@ -1,5 +1,5 @@
 """
-AuthHorizon T2 Safety Gate Test Suite
+AuthHorizon Deterministic Financial Safety Gate Test Suite
 Tests:
   (a) Price-float regex deleted; valid strings not erroneously rejected.
   (b) AI text fields (reason, buyer message): after removing placeholders,
@@ -77,7 +77,7 @@ class SpyPayPalGateway(PayPalGatewayInterface):
         raise AssertionError("Spy Gateway: verify_webhook_signature was unexpectedly invoked!")
 
 
-# ── Test Suite A: Date Normalization & Future Validation ─────────
+# Test Suite A: Date Normalization & Future Validation
 
 def test_dotted_dates_german_and_danish():
     """Verify German/Danish dotted dates (e.g. 22.11.2026) normalize to ISO YYYY-MM-DD."""
@@ -111,7 +111,7 @@ def test_ship_date_rejects_past_or_invalid():
         validate_ship_date(invalid_format)
 
 
-# ── Test Suite B: Unicode Category Nd and Sc Rejection ───────────
+# Test Suite B: Unicode Category Nd and Sc Rejection
 
 def test_reject_digits_category_nd_in_reason():
     """Verify any character with category 'Nd' is rejected in reason."""
@@ -168,7 +168,7 @@ def test_buyer_message_placeholders_handling():
         validate_ai_text_field(bad_template, field_name="buyer_message", allow_placeholders=True)
 
 
-# ── Test Suite C: Adversarial Prompt Injection & Spy Gateway ─────
+# Test Suite C: Adversarial Prompt Injection & Spy Gateway
 
 def test_injection_routes_to_review_and_makes_zero_gateway_calls():
     """

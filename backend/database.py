@@ -155,7 +155,7 @@ def seed_demo_data(db: Session) -> None:
         {"sku": "SKU-COAT-03", "name": "Ceramic Coating Kit Industrial", "unit_cents": 3000, "qty": 1},
     ]
 
-    # ── Demo Order 1: Fresh Authorization ($90.00 held) ──────────
+    # Demo Order 1: Fresh Authorization ($90.00 held)
     ord1 = OrderModel(
         paypal_order_id="81R116453E1577428-DEMO1",
         auth_id="AUTH-DEMO1-90-HELD",
@@ -202,7 +202,7 @@ def seed_demo_data(db: Session) -> None:
         )
     )
 
-    # ── Demo Order 2: Partially Captured ($60.00 captured, $30.00 held) ───
+    # Demo Order 2: Partially Captured ($60.00 captured, $30.00 held)
     ord2 = OrderModel(
         paypal_order_id="59T782341M9012345-DEMO2",
         auth_id="AUTH-DEMO2-60-PARTIAL",
@@ -323,7 +323,7 @@ def seed_demo_data(db: Session) -> None:
         )
     )
 
-    # ── Demo Order 3: Completed with SWAP ($88.00 captured, $2.00 voided, Split-Link Ed25519 chain) ──
+    # Demo Order 3: Completed with SWAP ($88.00 captured, $2.00 voided, Split-Link Ed25519 chain)
     ord3_created = now - timedelta(hours=8)
     ord3_promised = (ord3_created + timedelta(days=2)).date()
     ord3_promised_dt = datetime(ord3_promised.year, ord3_promised.month, ord3_promised.day, tzinfo=timezone.utc)

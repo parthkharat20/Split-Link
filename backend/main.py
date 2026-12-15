@@ -187,7 +187,7 @@ def _capture_ids_for_auth(db: Session, order_id: int, auth_id: str) -> List[str]
     return [r.paypal_capture_id for r in rows if r.paypal_capture_id]
 
 
-# ── Health & Diagnostics ─────────────────────────────────────────
+# Health & Diagnostics
 
 @app.get("/api/health")
 def healthcheck():
@@ -252,7 +252,7 @@ def get_sample_fixtures():
     }
 
 
-# ── Order Lifecycle & Split-Link Checkout ────────────────────────
+# Order Lifecycle & Split-Link Checkout
 
 @app.post("/api/orders/create")
 def create_order(
@@ -841,7 +841,7 @@ def reauthorize_order_hold(
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
 
 
-# ── AI Notice Parsing & Signed Delay Commitments (P3) ───────────
+# AI Notice Parsing & Signed Delay Commitments (P3)
 
 @app.post("/api/supplier/parse-notice")
 def parse_supplier_notice(
@@ -1018,7 +1018,7 @@ def parse_supplier_notice(
     }
 
 
-# ── Authenticated Buyer Challenge & Cryptographic Consent Portal ──
+# Authenticated Buyer Challenge & Cryptographic Consent Portal
 
 @app.post("/api/orders/{order_id}/consent-challenge")
 def issue_consent_challenge(
@@ -1775,7 +1775,7 @@ def recover_unknown_intents(
     return {"order_id": order.id, "order_status": order.status.value, "resolved_intents": resolved}
 
 
-# ── Webhook Handler ──────────────────────────────────────────────
+# Webhook Handler
 
 @app.post("/api/webhooks/paypal")
 async def paypal_webhook_handler(
@@ -1807,7 +1807,7 @@ async def paypal_webhook_handler(
     return {"status": "SUCCESS", "event_type": event_type}
 
 
-# ── Localization, Expiry, Risk & Router Queries ──────────────────
+# Localization, Expiry, Risk & Router Queries
 
 @app.post("/api/orders/{order_id}/localize-message")
 def localize_order_message(order_id: int, req: LocalizeMessageRequest, db: Session = Depends(get_db)):
@@ -2084,7 +2084,7 @@ def get_order_details(order_id: int, db: Session = Depends(get_db)):
     }
 
 
-# ── Cryptographic Evidence & Audit Trail ─────────────────────────
+# Cryptographic Evidence & Audit Trail
 
 @app.get("/api/orders/{order_id}/evidence")
 def get_order_evidence(order_id: int, db: Session = Depends(get_db)):
@@ -2440,7 +2440,7 @@ async def event_stream(request: Request, db: Session = Depends(get_db)):
     )
 
 
-# ── Hardened Static SPA Serving (CWE-22 Contained) ───────────────
+# Hardened Static SPA Serving (CWE-22 Contained)
 
 FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 

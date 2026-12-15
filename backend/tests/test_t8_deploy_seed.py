@@ -1,5 +1,5 @@
 """
-AuthHorizon Task T8 Test Suite: Cloud Deployment, Auto-Seeding & Environment Switcher
+Deployment Auto-Seeding and Environment Configuration Tests
 Verifies that:
   1. seed_demo_data() populates 3 demonstration orders covering the entire lifecycle.
   2. Auto-seeding is idempotent (no duplicate orders created on re-run).

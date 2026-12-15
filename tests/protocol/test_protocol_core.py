@@ -1,4 +1,4 @@
-"""Unit tests for Split-Link Day 4 cryptographic primitives, FSM guards, and offline Arbitrator."""
+"""Unit tests for core Split-Link cryptographic primitives, FSM guards, and offline Arbitrator."""
 
 from datetime import date
 import pytest

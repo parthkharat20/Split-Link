@@ -1,5 +1,5 @@
 """
-Test Suite M7: Stretch Championship Integration & Compliance Verification
+Webhook Signature Verification and Capture Reconciliation Tests
 Verifies:
   1. PayPal Webhook signature verification and invalid signature rejection (401)
   2. PayPal Webhook processing for PAYMENT.CAPTURE.COMPLETED ledger reconciliation
