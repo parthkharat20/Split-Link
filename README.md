@@ -4,7 +4,7 @@ A buyer approves a $90 order. The merchant ships $60 of goods immediately. The l
 
 Split-Link is a research prototype for that sequence. It pairs symbolic models of settlement with a FastAPI and SQLite implementation, a local signing client and a separate checker for recorded events.
 
-[Results](docs/REPORT.md) · [Protocol](docs/PROTOCOL_SPEC.md) · [Verification](docs/VERIFICATION.md) · [Worked example](docs/WALKTHROUGH.md)
+[Results](docs/REPORT.md) · [Protocol](docs/PROTOCOL_SPEC.md) · [Verification](docs/VERIFICATION.md) · [Worked example](docs/WALKTHROUGH.md) · [API schema](openapi.json)
 
 ## Reproduce the order
 

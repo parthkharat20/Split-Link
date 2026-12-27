@@ -11,6 +11,8 @@ demo:
 	$(PYTHON) -m monitor.check build/settlement.json
 
 records:
+	$(PYTHON) scripts/export_openapi.py
+	cmp build/openapi.json openapi.json
 	$(PYTHON) scripts/check_records.py
 	cmp build/contention.svg docs/figures/contention.svg
 

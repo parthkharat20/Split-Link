@@ -2549,3 +2549,30 @@ if demo() and FRONTEND_DIST.exists():
         if candidate.is_file():
             return FileResponse(str(candidate))
         return FileResponse(str(dist_root / "index.html"))
+
+
+# Keep the interactive API reference consistent with the active operating profile.
+_default_openapi = app.openapi
+
+
+def _profile_openapi():
+    from copy import deepcopy
+
+    schema = deepcopy(_default_openapi())
+    if demo():
+        return schema
+    schema["components"].setdefault("securitySchemes", {})["ResearchToken"] = {
+        "type": "http", "scheme": "bearer", "description": "Operator credential for the research API."
+    }
+    schema["security"] = [{"ResearchToken": []}]
+    for path in list(schema["paths"]):
+        if path.startswith(("/api/chaos/", "/api/eval/")) or path.endswith("/test-idempotency"):
+            del schema["paths"][path]
+    schema["paths"]["/api/health"]["get"]["security"] = []
+    webhook = schema["paths"]["/api/webhooks/paypal"]["post"]
+    webhook["security"] = []
+    webhook["description"] = "Requires an independently verified PayPal sandbox signature. Disabled in mock mode."
+    return schema
+
+
+app.openapi = _profile_openapi

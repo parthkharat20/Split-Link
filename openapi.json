@@ -1,47 +1,517 @@
 {
-  "openapi": "3.1.0",
-  "info": {
-    "title": "AuthHorizon API",
-    "description": "Split-Shipment Intelligence & Consumer Consent Engine",
-    "version": "1.0.0"
+  "components": {
+    "schemas": {
+      "AuthorizeOrderRequest": {
+        "properties": {
+          "buyer_auth_sig": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Auth Sig"
+          },
+          "promised_ship_ts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised Ship Ts"
+          }
+        },
+        "title": "AuthorizeOrderRequest",
+        "type": "object"
+      },
+      "CommitAuthRequest": {
+        "properties": {
+          "buyer_auth_sig": {
+            "title": "Buyer Auth Sig",
+            "type": "string"
+          },
+          "promised_ship_ts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promised Ship Ts"
+          }
+        },
+        "required": [
+          "buyer_auth_sig"
+        ],
+        "title": "CommitAuthRequest",
+        "type": "object"
+      },
+      "ConsentChoice": {
+        "enum": [
+          "WAIT",
+          "SWAP",
+          "CANCEL"
+        ],
+        "title": "ConsentChoice",
+        "type": "string"
+      },
+      "ConsentSubmitRequest": {
+        "properties": {
+          "buyer_pubkey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Pubkey"
+          },
+          "buyer_signature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Signature"
+          },
+          "capability_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capability Token"
+          },
+          "choice": {
+            "$ref": "#/components/schemas/ConsentChoice"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "en",
+            "title": "Locale"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "integer"
+          },
+          "swapped_sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swapped Sku"
+          },
+          "timestamp_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp Utc"
+          }
+        },
+        "required": [
+          "order_id",
+          "choice"
+        ],
+        "title": "ConsentSubmitRequest",
+        "type": "object"
+      },
+      "DelayNoticeInput": {
+        "properties": {
+          "buyer_locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "en",
+            "title": "Buyer Locale"
+          },
+          "is_definite": {
+            "default": true,
+            "title": "Is Definite",
+            "type": "boolean"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "integer"
+          },
+          "raw_text": {
+            "maxLength": 5000,
+            "minLength": 10,
+            "title": "Raw Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "raw_text"
+        ],
+        "title": "DelayNoticeInput",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "LineItemSchema": {
+        "properties": {
+          "amount": {
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 127,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "sku": {
+            "maxLength": 127,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Sku",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LineItemStatus",
+            "default": "IN_STOCK"
+          }
+        },
+        "required": [
+          "sku",
+          "name",
+          "amount"
+        ],
+        "title": "LineItemSchema",
+        "type": "object"
+      },
+      "LineItemStatus": {
+        "enum": [
+          "IN_STOCK",
+          "DELAYED",
+          "SWAPPED",
+          "CANCELLED",
+          "SHIPPED"
+        ],
+        "title": "LineItemStatus",
+        "type": "string"
+      },
+      "LocalizeMessageRequest": {
+        "properties": {
+          "buyer_locale": {
+            "default": "en",
+            "description": "Target buyer locale: en, ja, de, da",
+            "title": "Buyer Locale",
+            "type": "string"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "title": "LocalizeMessageRequest",
+        "type": "object"
+      },
+      "OrderCreateRequest": {
+        "properties": {
+          "buyer_pubkey": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9A-Fa-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Pubkey"
+          },
+          "currency": {
+            "default": "USD",
+            "pattern": "^USD$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LineItemSchema"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "OrderCreateRequest",
+        "type": "object"
+      },
+      "ReauthorizeRequest": {
+        "properties": {
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          }
+        },
+        "title": "ReauthorizeRequest",
+        "type": "object"
+      },
+      "ShipPartialRequest": {
+        "properties": {
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "shipped_skus": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped Skus"
+          }
+        },
+        "title": "ShipPartialRequest",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "ResearchToken": {
+        "description": "Operator credential for the research API.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
   },
+  "info": {
+    "description": "Split-Shipment Intelligence & Delegated Dynamic Linking (`Split-Link`)",
+    "title": "AuthHorizon API",
+    "version": "1.1.0"
+  },
+  "openapi": "3.1.0",
   "paths": {
-    "/api/health": {
-      "get": {
-        "summary": "Healthcheck",
-        "operationId": "healthcheck_api_health_get",
+    "/api/consent/submit": {
+      "post": {
+        "description": "Verify capability nonce + Ed25519 signature, settle atomically, and return bilateral STH_k.",
+        "operationId": "submit_buyer_consent_api_consent_submit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentSubmitRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
-            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
               }
-            }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
-        }
+        },
+        "summary": "Submit Buyer Consent"
+      }
+    },
+    "/api/events/stream": {
+      "get": {
+        "operationId": "event_stream_api_events_stream_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Event Stream"
       }
     },
     "/api/fixtures": {
       "get": {
-        "summary": "Get Sample Fixtures",
         "operationId": "get_sample_fixtures_api_fixtures_get",
         "responses": {
           "200": {
-            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
               }
-            }
+            },
+            "description": "Successful Response"
           }
-        }
+        },
+        "summary": "Get Sample Fixtures"
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "healthcheck_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [],
+        "summary": "Healthcheck"
+      }
+    },
+    "/api/orders": {
+      "get": {
+        "operationId": "list_orders_api_orders_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Orders"
       }
     },
     "/api/orders/create": {
       "post": {
-        "summary": "Create Order",
-        "description": "Creates order on PayPal with intent=AUTHORIZE and saves to SQLite.",
+        "description": "Create PayPal order (`intent=AUTHORIZE`), lock Cart Merkle root, and issue session credentials.",
         "operationId": "create_order_api_orders_create_post",
         "requestBody": {
           "content": {
@@ -55,77 +525,793 @@
         },
         "responses": {
           "200": {
-            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
               }
-            }
+            },
+            "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
-            }
+            },
+            "description": "Validation Error"
           }
-        }
+        },
+        "summary": "Create Order"
       }
     },
-    "/api/orders/{order_id}/authorize": {
-      "post": {
-        "summary": "Authorize Order",
-        "description": "Locks authorization after buyer sandbox approval.",
-        "operationId": "authorize_order_api_orders__order_id__authorize_post",
+    "/api/orders/expiring-soon": {
+      "get": {
+        "operationId": "get_expiring_authorizations_api_orders_expiring_soon_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Expiring Authorizations"
+      }
+    },
+    "/api/orders/{order_id}": {
+      "get": {
+        "operationId": "get_order_details_api_orders__order_id__get",
         "parameters": [
           {
-            "name": "order_id",
             "in": "path",
+            "name": "order_id",
             "required": true,
             "schema": {
-              "type": "integer",
-              "title": "Order Id"
+              "title": "Order Id",
+              "type": "integer"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
               }
-            }
+            },
+            "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Order Details"
+      }
+    },
+    "/api/orders/{order_id}/authorize": {
+      "post": {
+        "description": "Authorize checkout hold once from CREATED/APPROVED; strictly blocks terminal states.",
+        "operationId": "authorize_order_api_orders__order_id__authorize_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
             }
           }
-        }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AuthorizeOrderRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Authorize Order"
+      }
+    },
+    "/api/orders/{order_id}/commit-auth": {
+      "post": {
+        "description": "Attach buyer's Ed25519 AuthCommit signature after PayPal approval/authorization.",
+        "operationId": "attach_buyer_auth_commit_api_orders__order_id__commit_auth_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Buyer-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Buyer-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitAuthRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Attach Buyer Auth Commit"
+      }
+    },
+    "/api/orders/{order_id}/consent-challenge": {
+      "post": {
+        "description": "Issue a one-time capability nonce + exact preimage context to an authenticated buyer.",
+        "operationId": "issue_consent_challenge_api_orders__order_id__consent_challenge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Buyer-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Buyer-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Issue Consent Challenge"
+      }
+    },
+    "/api/orders/{order_id}/evaluate-deadline": {
+      "post": {
+        "description": "Evaluate FTC 16 CFR Part 435 deadline: Tier-1 silent continuation vs Tier-2 mandatory auto-void.",
+        "operationId": "evaluate_ftc_deadline_api_orders__order_id__evaluate_deadline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evaluate Ftc Deadline"
+      }
+    },
+    "/api/orders/{order_id}/evidence": {
+      "get": {
+        "operationId": "get_order_evidence_api_orders__order_id__evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Order Evidence"
+      }
+    },
+    "/api/orders/{order_id}/evidence/download": {
+      "get": {
+        "operationId": "download_order_evidence_api_orders__order_id__evidence_download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Order Evidence"
+      }
+    },
+    "/api/orders/{order_id}/evidence/verify": {
+      "post": {
+        "operationId": "verify_order_evidence_api_orders__order_id__evidence_verify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Order Evidence"
+      }
+    },
+    "/api/orders/{order_id}/fulfill-delayed": {
+      "post": {
+        "description": "Capture remaining held funds when delayed items ship, enforcing FTC Tier-2 opt-in & reconciliation.",
+        "operationId": "fulfill_delayed_item_api_orders__order_id__fulfill_delayed_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fulfill Delayed Item"
+      }
+    },
+    "/api/orders/{order_id}/gateway-logs": {
+      "get": {
+        "operationId": "get_gateway_logs_api_orders__order_id__gateway_logs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Gateway Logs"
+      }
+    },
+    "/api/orders/{order_id}/localize-message": {
+      "post": {
+        "operationId": "localize_order_message_api_orders__order_id__localize_message_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalizeMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Localize Order Message"
+      }
+    },
+    "/api/orders/{order_id}/reauthorize": {
+      "post": {
+        "description": "Rotate expired/honor-window authorization handle cleanly and extend monotonic P2 chain.",
+        "operationId": "reauthorize_order_hold_api_orders__order_id__reauthorize_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ReauthorizeRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reauthorize Order Hold"
+      }
+    },
+    "/api/orders/{order_id}/recover-intents": {
+      "post": {
+        "description": "Only resolve outcomes backed by a request-specific terminal receipt.",
+        "operationId": "recover_unknown_intents_api_orders__order_id__recover_intents_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recover Unknown Intents"
+      }
+    },
+    "/api/orders/{order_id}/reroute": {
+      "post": {
+        "operationId": "reroute_line_item_api_orders__order_id__reroute_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sku",
+            "required": true,
+            "schema": {
+              "title": "Sku",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "new_supplier_code",
+            "required": true,
+            "schema": {
+              "title": "New Supplier Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reroute Line Item"
+      }
+    },
+    "/api/orders/{order_id}/risk-assessment": {
+      "get": {
+        "operationId": "get_existing_risk_assessment_api_orders__order_id__risk_assessment_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Existing Risk Assessment"
+      },
+      "post": {
+        "operationId": "run_risk_assessment_api_orders__order_id__risk_assessment_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Risk Assessment"
+      }
+    },
+    "/api/orders/{order_id}/routing-plan": {
+      "get": {
+        "operationId": "get_routing_plan_api_orders__order_id__routing_plan_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Routing Plan"
       }
     },
     "/api/orders/{order_id}/ship-partial": {
       "post": {
-        "summary": "Ship Partial In Stock",
-        "description": "Executes partial capture ($60.00) for in-stock items with final_capture=false.\nReconciler verifies the live PayPal authorization balance.",
+        "description": "Fail-closed partial capture of in-stock items inside SplitPhaseCoordinator.",
         "operationId": "ship_partial_in_stock_api_orders__order_id__ship_partial_post",
         "parameters": [
           {
-            "name": "order_id",
             "in": "path",
+            "name": "order_id",
             "required": true,
             "schema": {
-              "type": "integer",
-              "title": "Order Id"
+              "title": "Order Id",
+              "type": "integer"
             }
           }
         ],
@@ -148,30 +1334,83 @@
         },
         "responses": {
           "200": {
-            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
               }
-            }
+            },
+            "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ship Partial In Stock"
+      }
+    },
+    "/api/orders/{order_id}/trace": {
+      "get": {
+        "operationId": "order_trace_api_orders__order_id__trace_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
             }
           }
-        }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Order Trace"
+      }
+    },
+    "/api/risk/suppliers": {
+      "get": {
+        "operationId": "get_supplier_risk_dashboard_api_risk_suppliers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Supplier Risk Dashboard"
       }
     },
     "/api/supplier/parse-notice": {
       "post": {
-        "summary": "Parse Supplier Notice",
-        "description": "AI extraction + deterministic validation gate.",
+        "description": "AI extraction + deterministic validation gate + signed FTC Tier notice commitment (zero gateway calls).",
         "operationId": "parse_supplier_notice_api_supplier_parse_notice_post",
         "requestBody": {
           "content": {
@@ -185,1001 +1424,49 @@
         },
         "responses": {
           "200": {
-            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
               }
-            }
+            },
+            "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
-            }
+            },
+            "description": "Validation Error"
           }
-        }
-      }
-    },
-    "/api/consent/submit": {
-      "post": {
-        "summary": "Submit Buyer Consent",
-        "description": "Processes buyer consent: WAIT, SWAP, or CANCEL.",
-        "operationId": "submit_buyer_consent_api_consent_submit_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ConsentSubmitRequest"
-              }
-            }
-          },
-          "required": true
         },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders/{order_id}/fulfill-delayed": {
-      "post": {
-        "summary": "Fulfill Delayed Item",
-        "description": "Delayed item shipped: captures remaining $30.00 with final_capture=true.",
-        "operationId": "fulfill_delayed_item_api_orders__order_id__fulfill_delayed_post",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
+        "summary": "Parse Supplier Notice"
       }
     },
     "/api/webhooks/paypal": {
       "post": {
-        "summary": "Paypal Webhook Handler",
-        "description": "PayPal Webhook Signature Verification and Ledger Update.",
+        "description": "Requires an independently verified PayPal sandbox signature. Disabled in mock mode.",
         "operationId": "paypal_webhook_handler_api_webhooks_paypal_post",
         "responses": {
           "200": {
-            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
               }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders/{order_id}/localize-message": {
-      "post": {
-        "summary": "Localize Order Message",
-        "description": "Dynamically re-localizes buyer delay message for a specific order into the target locale.",
-        "operationId": "localize_order_message_api_orders__order_id__localize_message_post",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LocalizeMessageRequest"
-              }
-            }
+            },
+            "description": "Successful Response"
           }
         },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders/expiring-soon": {
-      "get": {
-        "summary": "Get Expiring Authorizations",
-        "description": "Returns active authorization holds expiring within 7 days (PayPal 29-day hold limit).",
-        "operationId": "get_expiring_authorizations_api_orders_expiring_soon_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/risk/suppliers": {
-      "get": {
-        "summary": "Get Supplier Risk Dashboard",
-        "description": "Returns all supplier nodes with computed risk profiles for AG Grid display.",
-        "operationId": "get_supplier_risk_dashboard_api_risk_suppliers_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders/{order_id}/risk-assessment": {
-      "post": {
-        "summary": "Run Risk Assessment",
-        "description": "Run predictive supply disruption risk assessment on all line items.\nALL scoring is deterministic Python. AI is NOT involved in risk computation.",
-        "operationId": "run_risk_assessment_api_orders__order_id__risk_assessment_post",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "get": {
-        "summary": "Get Existing Risk Assessment",
-        "description": "Retrieve previously computed risk assessments for an order, enriched with supplier and product telemetry.",
-        "operationId": "get_existing_risk_assessment_api_orders__order_id__risk_assessment_get",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders/{order_id}/routing-plan": {
-      "get": {
-        "summary": "Get Routing Plan",
-        "description": "Get the multi-supplier capture routing plan for an order.",
-        "operationId": "get_routing_plan_api_orders__order_id__routing_plan_get",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders/{order_id}/reroute": {
-      "post": {
-        "summary": "Reroute Line Item",
-        "description": "Reroute a line item to a different supplier node.\nThis is an internal routing decision \u2014 does NOT modify the PayPal authorization.",
-        "operationId": "reroute_line_item_api_orders__order_id__reroute_post",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          },
-          {
-            "name": "sku",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Sku"
-            }
-          },
-          {
-            "name": "new_supplier_code",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "New Supplier Code"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders/{order_id}": {
-      "get": {
-        "summary": "Get Order Details",
-        "operationId": "get_order_details_api_orders__order_id__get",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders/{order_id}/evidence": {
-      "get": {
-        "summary": "Get Order Evidence",
-        "description": "Returns the full canonical tamper-evident evidence bundle for an order.",
-        "operationId": "get_order_evidence_api_orders__order_id__evidence_get",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders/{order_id}/evidence/download": {
-      "get": {
-        "summary": "Download Order Evidence",
-        "description": "Downloads the canonical evidence bundle as a JSON file.",
-        "operationId": "download_order_evidence_api_orders__order_id__evidence_download_get",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders/{order_id}/evidence/verify": {
-      "post": {
-        "summary": "Verify Order Evidence",
-        "description": "Cryptographically verifies the local SHA-256 consent chain and cross-checks\nlive authorization status directly with the PayPal REST v2 Gateway.",
-        "operationId": "verify_order_evidence_api_orders__order_id__evidence_verify_post",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/chaos/simulate-tamper/{order_id}": {
-      "post": {
-        "summary": "Simulate Consent Tamper",
-        "description": "RED-TEAM CHAOS SIMULATOR: Simulates what happens when a consent record\nis tampered with. Creates a temporary mutated copy of the latest consent\nwith modified text and demonstrates that the hash chain immediately detects\nthe tampering.\n\nDoes NOT actually modify real database records.",
-        "operationId": "simulate_consent_tamper_api_chaos_simulate_tamper__order_id__post",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/chaos/simulate-chain-break/{order_id}": {
-      "post": {
-        "summary": "Simulate Chain Break",
-        "description": "RED-TEAM CHAOS SIMULATOR: Simulates what happens when a consent\nrecord is deleted from the middle of the chain (breaking prev_hash linkage).",
-        "operationId": "simulate_chain_break_api_chaos_simulate_chain_break__order_id__post",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders/{order_id}/gateway-logs": {
-      "get": {
-        "summary": "Get Gateway Logs",
-        "description": "Returns all recorded PayPal gateway calls, request IDs, and reconciler verification events.",
-        "operationId": "get_gateway_logs_api_orders__order_id__gateway_logs_get",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders/{order_id}/test-idempotency": {
-      "post": {
-        "summary": "Test Idempotency Replay",
-        "description": "Idempotency Double-Click Verification:\nSubmits a duplicate capture request using the exact same PayPal-Request-Id as an existing capture.\nVerifies that:\n  1. The gateway returns the identical capture ID (RFC 7240 / PayPal REST v2 idempotency).\n  2. The engine detects the replay and DOES NOT create a duplicate financial movement.\n  3. An IDEMPOTENCY_REPLAY event is audited.",
-        "operationId": "test_idempotency_replay_api_orders__order_id__test_idempotency_post",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/orders": {
-      "get": {
-        "summary": "List Orders",
-        "operationId": "list_orders_api_orders_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/eval/summary": {
-      "get": {
-        "summary": "Get Eval Summary",
-        "description": "Returns the latest AI Safety & Eval benchmark results.",
-        "operationId": "get_eval_summary_api_eval_summary_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/eval/run": {
-      "post": {
-        "summary": "Trigger Eval Run",
-        "description": "Triggers an on-demand re-execution of the 20-notice AI Safety & Eval suite.",
-        "operationId": "trigger_eval_run_api_eval_run_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/{full_path}": {
-      "get": {
-        "summary": "Serve Frontend Spa",
-        "operationId": "serve_frontend_spa__full_path__get",
-        "parameters": [
-          {
-            "name": "full_path",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Full Path"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
+        "security": [],
+        "summary": "Paypal Webhook Handler"
       }
     }
   },
-  "components": {
-    "schemas": {
-      "ConsentChoice": {
-        "type": "string",
-        "enum": [
-          "WAIT",
-          "SWAP",
-          "CANCEL"
-        ],
-        "title": "ConsentChoice"
-      },
-      "ConsentSubmitRequest": {
-        "properties": {
-          "order_id": {
-            "type": "integer",
-            "title": "Order Id"
-          },
-          "choice": {
-            "$ref": "#/components/schemas/ConsentChoice"
-          },
-          "swapped_sku": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Swapped Sku"
-          },
-          "locale": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Locale",
-            "default": "en"
-          }
-        },
-        "type": "object",
-        "required": [
-          "order_id",
-          "choice"
-        ],
-        "title": "ConsentSubmitRequest"
-      },
-      "DelayNoticeInput": {
-        "properties": {
-          "order_id": {
-            "type": "integer",
-            "title": "Order Id"
-          },
-          "raw_text": {
-            "type": "string",
-            "maxLength": 5000,
-            "minLength": 10,
-            "title": "Raw Text"
-          },
-          "buyer_locale": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Buyer Locale",
-            "default": "en"
-          }
-        },
-        "type": "object",
-        "required": [
-          "order_id",
-          "raw_text"
-        ],
-        "title": "DelayNoticeInput"
-      },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "type": "array",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "title": "HTTPValidationError"
-      },
-      "LineItemSchema": {
-        "properties": {
-          "sku": {
-            "type": "string",
-            "title": "Sku"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "amount": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
-            "title": "Amount"
-          },
-          "quantity": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Quantity",
-            "default": 1
-          },
-          "status": {
-            "$ref": "#/components/schemas/LineItemStatus",
-            "default": "IN_STOCK"
-          }
-        },
-        "type": "object",
-        "required": [
-          "sku",
-          "name",
-          "amount"
-        ],
-        "title": "LineItemSchema"
-      },
-      "LineItemStatus": {
-        "type": "string",
-        "enum": [
-          "IN_STOCK",
-          "DELAYED",
-          "SWAPPED",
-          "CANCELLED",
-          "SHIPPED"
-        ],
-        "title": "LineItemStatus"
-      },
-      "LocalizeMessageRequest": {
-        "properties": {
-          "order_id": {
-            "type": "integer",
-            "title": "Order Id"
-          },
-          "buyer_locale": {
-            "type": "string",
-            "title": "Buyer Locale",
-            "description": "Target buyer locale: en, ja, de, da",
-            "default": "en"
-          }
-        },
-        "type": "object",
-        "required": [
-          "order_id"
-        ],
-        "title": "LocalizeMessageRequest"
-      },
-      "OrderCreateRequest": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/LineItemSchema"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Items"
-          },
-          "currency": {
-            "type": "string",
-            "title": "Currency",
-            "default": "USD"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "title": "OrderCreateRequest"
-      },
-      "ShipPartialRequest": {
-        "properties": {
-          "shipped_skus": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Shipped Skus"
-          }
-        },
-        "type": "object",
-        "title": "ShipPartialRequest"
-      },
-      "ValidationError": {
-        "properties": {
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Location"
-          },
-          "msg": {
-            "type": "string",
-            "title": "Message"
-          },
-          "type": {
-            "type": "string",
-            "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
-          }
-        },
-        "type": "object",
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError"
-      }
+  "security": [
+    {
+      "ResearchToken": []
     }
-  }
+  ]
 }
