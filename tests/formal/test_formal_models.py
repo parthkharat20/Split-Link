@@ -76,11 +76,11 @@ def test_tamarin_theories_wellformed_and_sanity_proven() -> None:
 
     for spthy_name in ("naive_split_capture.spthy", "split_link.spthy"):
         proc = subprocess.run(
-            ["tamarin-prover", str(ROOT / "formal" / spthy_name)],
+            ["tamarin-prover", "--derivcheck-timeout=180", str(ROOT / "formal" / spthy_name)],
             cwd=str(ROOT),
             capture_output=True,
             text=True,
-            check=False,
+            check=False, timeout=420,
         )
         combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
         assert proc.returncode == 0

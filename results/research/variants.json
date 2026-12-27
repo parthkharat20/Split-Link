@@ -1,0 +1,143 @@
+{
+  "SplitLinkSettlement": {
+    "sha256": "c4eb587afa53eaa7de940fe3724ecaa3b855f60292327b3784a5d64265814d39",
+    "lemmas": [
+      {
+        "name": "exec_honest_swap_after_reauth",
+        "quantifier": "exists-trace",
+        "verified": true,
+        "steps": 26
+      },
+      {
+        "name": "exec_honest_tier1_optout",
+        "quantifier": "exists-trace",
+        "verified": true,
+        "steps": 10
+      },
+      {
+        "name": "exec_honest_dispute_arbitration",
+        "quantifier": "exists-trace",
+        "verified": true,
+        "steps": 13
+      },
+      {
+        "name": "P1_delegated_dynamic_linking",
+        "quantifier": "all-traces",
+        "verified": true,
+        "steps": 153
+      },
+      {
+        "name": "P2_reauth_exclusivity",
+        "quantifier": "all-traces",
+        "verified": true,
+        "steps": 285
+      },
+      {
+        "name": "P2_stock_exclusivity",
+        "quantifier": "all-traces",
+        "verified": true,
+        "steps": 213
+      },
+      {
+        "name": "exec_stock_then_rotate_then_settle",
+        "quantifier": "exists-trace",
+        "verified": true,
+        "steps": 18
+      },
+      {
+        "name": "P3_ftc_tier2_optin_required",
+        "quantifier": "all-traces",
+        "verified": true,
+        "steps": 113
+      },
+      {
+        "name": "P4_bilateral_non_equivocation",
+        "quantifier": "all-traces",
+        "verified": true,
+        "steps": 12
+      }
+    ]
+  },
+  "SplitLinkSlots": {
+    "sha256": "751d1e3c1f49a0c78b9e489772728641e4af66e919ba80e99203dcc992b5dd52",
+    "lemmas": [
+      {
+        "name": "exec_honest_swap_after_reauth",
+        "quantifier": "exists-trace",
+        "verified": true,
+        "steps": 27
+      },
+      {
+        "name": "exec_honest_tier1_optout",
+        "quantifier": "exists-trace",
+        "verified": true,
+        "steps": 10
+      },
+      {
+        "name": "exec_honest_dispute_arbitration",
+        "quantifier": "exists-trace",
+        "verified": true,
+        "steps": 13
+      },
+      {
+        "name": "P1_delegated_dynamic_linking",
+        "quantifier": "all-traces",
+        "verified": true,
+        "steps": 145
+      },
+      {
+        "name": "P2_reauth_exclusivity",
+        "quantifier": "all-traces",
+        "verified": true,
+        "steps": 49
+      },
+      {
+        "name": "P2_stock_exclusivity",
+        "quantifier": "all-traces",
+        "verified": true,
+        "steps": 5
+      },
+      {
+        "name": "exec_stock_then_rotate_then_settle",
+        "quantifier": "exists-trace",
+        "verified": true,
+        "steps": 19
+      },
+      {
+        "name": "P3_ftc_tier2_optin_required",
+        "quantifier": "all-traces",
+        "verified": true,
+        "steps": 105
+      },
+      {
+        "name": "P4_bilateral_non_equivocation",
+        "quantifier": "all-traces",
+        "verified": true,
+        "steps": 12
+      }
+    ]
+  },
+  "TwoRotations": {
+    "sha256": "90b97ce87e1a233cb226717910ddcd5b6312dfbd69b096eaeb20e1e8ee30b731",
+    "lemmas": [
+      {
+        "name": "split_across_two_rotations",
+        "quantifier": "exists-trace",
+        "verified": true,
+        "steps": 14
+      },
+      {
+        "name": "no_stale_settlement",
+        "quantifier": "all-traces",
+        "verified": true,
+        "steps": 32
+      },
+      {
+        "name": "at_most_once",
+        "quantifier": "all-traces",
+        "verified": true,
+        "steps": 98
+      }
+    ]
+  }
+}

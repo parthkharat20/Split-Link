@@ -11,6 +11,10 @@ import time
 
 os.environ.setdefault("CONFORMANCE_MAX_EXAMPLES", "300")
 
+if __name__ == "__main__":
+    os.environ.update(SPLITLINK_PROFILE="demo", PAYPAL_MODE="mock", ACTIVE_LLM_PROVIDER="mock",
+                      GEMINI_API_KEY="", GROQ_API_KEY="", ANTHROPIC_API_KEY="")
+
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -29,9 +33,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run Hypothesis Split-Link conformance suite.")
     parser.add_argument("--episodes", type=int, default=300)
     parser.add_argument("--steps", type=int, default=25)
-    parser.add_argument("--output", default=str(ROOT / "results" / "conformance_pbt.json"))
+    parser.add_argument("--output", default=str(ROOT / "build" / "conformance_pbt.json"))
     args = parser.parse_args()
 
+    if args.episodes < 1 or args.steps < 1:
+        parser.error("Episodes and steps must be positive")
     reset_pbt_telemetry()
     t0 = time.perf_counter()
     run_state_machine_as_test(
@@ -39,7 +45,7 @@ def main() -> None:
         settings=settings(
             max_examples=args.episodes,
             stateful_step_count=args.steps,
-            deadline=None,
+            deadline=None, derandomize=True, database=None,
         ),
     )
     elapsed_s = round(time.perf_counter() - t0, 2)

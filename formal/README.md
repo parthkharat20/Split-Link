@@ -1,15 +1,16 @@
-# Formal Verification Artifacts (`Split-Link`)
+# Settlement models
 
-This directory contains the symbolic Dolev-Yao models (Tamarin Prover) and bounded SMT transition checks (`Z3`) backing [`docs/PROTOCOL_SPEC.md`](../docs/PROTOCOL_SPEC.md):
+Run `make formal` with `tamarin-prover` and `maude` on PATH. The Python environment provides Z3. Each Tamarin process has a 420-second limit and a 180-second derivation check. Any well-formedness warning fails verification.
 
-1. [`sanity_tamarin.spthy`](sanity_tamarin.spthy) & [`sanity_z3.py`](sanity_z3.py) — Toolchain smoke tests verifying signature unforgeability and minor-unit conservation inside this environment.
-2. [`naive_split_capture.spthy`](naive_split_capture.spthy) — Standard PSP-blind split-capture baseline demonstrating concrete Dolev-Yao attack traces falsifying `P1–P4` (`P1`: 7 steps, `P2`: 16 steps, `P3`: 5 steps, `P4`: 6 steps).
-3. [`split_link.spthy`](split_link.spthy) — Hardened `Split-Link` protocol verifying 3 honest execution traces (`exists-trace`) and all 4 unbounded safety/non-equivocation lemmas (`P1–P4`, `all-traces`) under post-checkout merchant key compromise (`Reveal_Merchant_Key`) and Dolev-Yao network control.
-4. [`z3_protocol_check.py`](z3_protocol_check.py) — Bounded (`STEPS=6`) SMT encoding comparing `Baseline-CaaS` (`5/5 sat` counterexamples) against `Split-Link` (`5/5 unsat`) across `P1–P5`.
+| Theory | Purpose | Expected result |
+|---|---|---|
+| [Naive](naive_split_capture.spthy) | Negative control | Four counterexamples and one reachable trace |
+| [Reference](split_link.spthy) | Includes the retired-handle restriction | Four universal properties and three witnesses |
+| Reference with that restriction omitted | Sensitivity control generated in a temporary directory | P2 falsified |
+| [Linear settlement authority](variants/SplitLinkSettlement.spthy) | Keep the historical handle and consume the active settlement fact | Five universal properties and four witnesses |
+| [Per-item slots](variants/SplitLinkSlots.spthy) | Transfer each item's spent state through rotation | Five universal properties and four witnesses |
+| [Two rotations](variants/TwoRotations.spthy) | Project onto two items and up to two rotations | Two universal properties and one witness |
 
-## Reproducing Archived Verification Logs
+The two larger variants separate authority to settle from references to historical handles. They retain other model assumptions. P4 is a correspondence property under those assumptions. It does not establish that a merchant can never present different histories. The smaller projection omits consent and dispute logic.
 
-```bash
-.venv/bin/python scripts/run_formal_checks.py --output results/formal_verification.json
-.venv/bin/pytest tests/formal/ -q
-```
+The [Z3 check](z3_protocol_check.py) uses a six-step bound. The [reference report](../results/research/reference.json) contains the control outcomes. [Variant records](../results/research/variants.json) include hashes of the exact theories checked.

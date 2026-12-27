@@ -1,0 +1,14 @@
+{
+  "python": "3.13.4",
+  "platform": "Darwin",
+  "cpu": "arm64",
+  "events": 9,
+  "warmup": 500,
+  "trials": 10000,
+  "timer": "perf_counter_ns",
+  "check_only_us": {
+    "p50": 5.0,
+    "p95": 5.542,
+    "p99": 7.125
+  }
+}

@@ -1,0 +1,38 @@
+/* Projection of the settlement state machine. Two possible rotations, two
+   items, no signing or notice rules. Each slot can be spent once. */
+theory TwoRotations
+begin
+
+rule Checkout:
+  [ Fr(~o), Fr(~a) ]
+  --[ Opened(~o, ~a) ]->
+  [ Head(~o, ~a, 'first'), Stock(~o, ~a, 'open'), Delayed(~o, ~a, 'open') ]
+
+rule RotateFirst:
+  [ Head(o,a,'first'), Stock(o,a,s), Delayed(o,a,d), Fr(~b) ]
+  --[ Rotated(o,a,~b) ]->
+  [ Head(o,~b,'second'), Stock(o,~b,s), Delayed(o,~b,d) ]
+
+rule RotateSecond:
+  [ Head(o,a,'second'), Stock(o,a,s), Delayed(o,a,d), Fr(~b) ]
+  --[ Rotated(o,a,~b) ]->
+  [ Head(o,~b,'final'), Stock(o,~b,s), Delayed(o,~b,d) ]
+
+rule CaptureStock:
+  [ Stock(o,a,'open') ] --[ Paid(o,a,'stock') ]-> [ Stock(o,a,'spent') ]
+
+rule CaptureDelayed:
+  [ Delayed(o,a,'open') ] --[ Paid(o,a,'delayed') ]-> [ Delayed(o,a,'spent') ]
+
+lemma split_across_two_rotations:
+  exists-trace
+  "Ex o a b c #i #j #k #l. Paid(o,a,'stock') @ i &
+   Rotated(o,a,b) @ j & Rotated(o,b,c) @ k & Paid(o,c,'delayed') @ l &
+   i < j & j < k & k < l"
+
+lemma no_stale_settlement:
+  "All o a b item #i #r. Paid(o,a,item) @ i & Rotated(o,a,b) @ r ==> i < r"
+
+lemma at_most_once:
+  "All o a b item #i #j. Paid(o,a,item) @ i & Paid(o,b,item) @ j ==> #i = #j"
+end

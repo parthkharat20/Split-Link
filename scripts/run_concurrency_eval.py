@@ -29,6 +29,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
+if __name__ == "__main__":
+    os.environ.update(SPLITLINK_PROFILE="demo", PAYPAL_MODE="mock", ACTIVE_LLM_PROVIDER="mock",
+                      GEMINI_API_KEY="", GROQ_API_KEY="", ANTHROPIC_API_KEY="")
+
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -314,6 +318,8 @@ def run_lock_contention_ablation(
                         "wall_ms": round(wall_ms, 2),
                         "throughput_ops_s": round(workers / (wall_ms / 1000.0), 2) if wall_ms > 0 else 0.0,
                         "p50_req_ms": _percentile(req_latencies_ms, 50),
+                        "p99_req_ms": _percentile(req_latencies_ms, 99),
+                        "samples_ms": sorted(round(x, 4) for x in req_latencies_ms),
                         "p95_req_ms": _percentile(req_latencies_ms, 95),
                         "avg_lock_hold_ms": round(statistics.mean(hold_samples), 2) if hold_samples else 0.0,
                         "max_lock_hold_ms": round(max(hold_samples), 2) if hold_samples else 0.0,
@@ -455,6 +461,7 @@ def run_lock_contention_ablation_reps(
                 "workers": template["workers"],
                 "reps": len(all_runs),
                 "speedup_runs": speedups,
+                "runs": [run[idx] for run in all_runs],
                 "speedup_mean_x": round(statistics.mean(speedups), 2),
                 "speedup_stdev_x": round(statistics.stdev(speedups), 2) if len(speedups) > 1 else 0.0,
                 "coarse_wall_mean_ms": round(statistics.mean(coarse_walls), 2),
@@ -470,7 +477,7 @@ def run_lock_contention_ablation_reps(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Split-Link concurrency and crash-recovery evaluation.")
-    parser.add_argument("--output", default=str(ROOT / "results" / "concurrency_crash_eval.json"))
+    parser.add_argument("--output", default=str(ROOT / "build" / "concurrency_crash_eval.json"))
     parser.add_argument("--reps", type=int, default=5, help="Repetitions for lock contention ablation (default: 5)")
     args = parser.parse_args()
 
@@ -478,6 +485,25 @@ def main() -> None:
     ablation, ablation_stats = run_lock_contention_ablation_reps((2, 4, 8, 16), (100, 200), reps=args.reps)
     crashes = run_crash_timeout_matrix()
 
+    if args.reps < 1 or any(row["succeeded_200"] != 1 or row["server_5xx"] or
+            row["rejected_conflict"] != row["workers"] - 1 or row["conservation_errors"] for row in races):
+        raise RuntimeError("Unexpected race result")
+    for batch in ablation_stats:
+        for trial in batch["runs"]:
+            for mode in ("coarse_blocking", "split_phase"):
+                if trial[mode]["succeeded_200"] != trial["workers"] or trial[mode]["conservation_errors"]:
+                    raise RuntimeError("Incomplete or inconsistent contention trial")
+    expected = {
+        "timeout_on_authorize": {"http_status":504,"post_recovery_status":"CREATED"},
+        "timeout_on_ship_partial": {"timeout_status":504,"blocked_during_unknown":409,"recovered_ship_status":200},
+        "timeout_on_reauthorize": {"timeout_status":504,"auth_preserved":True},
+        "timeout_on_consent_swap": {"timeout_status":504,"captured_cents_unchanged":True},
+        "ghost_capture_fail_closed": {"order_remains_authorized":True},
+        "idempotency_key_payload_conflict": {"first_status":200,"conflict_status":409}}
+    if {r["fault_case"] for r in crashes} != set(expected) or any(
+            r["conservation_errors"] or any(r[k] != v for k,v in expected[r["fault_case"]].items())
+            for r in crashes):
+        raise RuntimeError(crashes)
     report = {
         "executed_at_utc": datetime.now(timezone.utc).isoformat(),
         "environment": {

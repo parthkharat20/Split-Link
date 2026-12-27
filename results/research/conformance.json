@@ -1,0 +1,22 @@
+{
+  "executed_at_utc": "2026-12-27T15:48:56.132535+00:00",
+  "configured_episodes": 300,
+  "configured_max_steps_per_episode": 25,
+  "elapsed_seconds": 59.4,
+  "episodes_completed": 308,
+  "total_rule_transitions": 6340,
+  "rule_counts": {
+    "authorize_checkout": 1451,
+    "reauthorize_hold": 609,
+    "buyer_challenge_and_consent": 753,
+    "dispatch_delay_notice": 874,
+    "fulfill_delayed": 629,
+    "ship_partial_in_stock": 702,
+    "advance_clock_and_evaluate": 439,
+    "adversarial_attack_probe": 304,
+    "inject_fault_and_recover": 579
+  },
+  "adversarial_attacks_rejected": 304,
+  "offline_arbitrations_verified": 3356,
+  "violations_found": 0
+}

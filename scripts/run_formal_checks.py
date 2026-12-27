@@ -27,11 +27,11 @@ def run_tamarin(spthy_path: Path) -> dict:
     """Run tamarin-prover --prove on a .spthy file and parse summary counts."""
     t0 = time.perf_counter()
     proc = subprocess.run(
-        ["tamarin-prover", "--prove", str(spthy_path)],
+        ["tamarin-prover", "--prove", "--derivcheck-timeout=180", str(spthy_path)],
         cwd=str(ROOT),
         capture_output=True,
         text=True,
-        check=False,
+        check=False, timeout=420,
     )
     wall_s = round(time.perf_counter() - t0, 3)
     combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
@@ -55,7 +55,7 @@ def run_tamarin(spthy_path: Path) -> dict:
         "tamarin_processing_seconds": float(proc_match.group(1)) if proc_match else None,
         "wall_seconds": wall_s,
         "lemmas": lemmas,
-        "summary_tail": combined.splitlines()[-25:],
+        "summary_tail": [line for line in combined.splitlines()[-25:] if "analyzed:" not in line],
     }
 
 
@@ -84,7 +84,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run Tamarin & Z3 formal verification suite.")
     parser.add_argument(
         "--output",
-        default="results/formal_verification.json",
+        default="build/formal_verification.json",
         help="Path to write JSON output report.",
     )
     args = parser.parse_args()
@@ -120,6 +120,16 @@ def main() -> None:
         },
     }
 
+    for block, count, failures in [(naive_res, 5, 4), (split_link_res, 7, 0), (ablation_res, 7, 1)]:
+        rows = block["lemmas"]
+        if (block["exit_code"] or not block["wellformedness_passed"] or len(rows) != count
+                or sum(r["status"] == "falsified" for r in rows) != failures
+                or sum(r["status"] == "verified" for r in rows) != count - failures):
+            raise RuntimeError("Formal result differs from the reference")
+    if not any(x["lemma"] == "P2_reauth_exclusivity" and x["status"] == "falsified" for x in ablation_res["lemmas"]):
+        raise RuntimeError("Missing P2 control")
+    if report["z3_bounded"]["split_link_verified_unsat"] != 5 or report["z3_bounded"]["baseline_attacks_found"] != 5:
+        raise RuntimeError("Unexpected Z3 result")
     raw_out = Path(args.output)
     out_path = raw_out if raw_out.is_absolute() else (ROOT / raw_out)
     out_path.parent.mkdir(parents=True, exist_ok=True)

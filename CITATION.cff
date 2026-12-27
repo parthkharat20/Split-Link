@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Cite the software and include the Git revision and theory names used."
+title: "Split-Link"
+type: software
+authors:
+  - family-names: Kharat
+    given-names: Parth Bhagwat
+repository-code: "https://github.com/parthkharat20/Split-Link"
+license: MIT

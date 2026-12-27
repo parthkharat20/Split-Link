@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 388" role="img">
+<title>Independent orders, five paired throughput ratios per configuration</title>
+<rect width="840" height="388" fill="white"/>
+<g font-family="Arial,sans-serif" font-size="15" fill="#1c3446">
+<text x="20" y="28" font-size="17" font-weight="bold">Split-phase throughput relative to holding the write lock</text>
+<text x="20" y="58">Delay</text><text x="113" y="58">Orders</text><text x="756" y="58">Mean</text>
+<path d="M202.0 68v251" stroke="#dae2e8"/>
+<text x="202.0" y="343" text-anchor="middle">0×</text>
+<path d="M274.43 68v251" stroke="#dae2e8"/>
+<text x="274.43" y="343" text-anchor="middle">2×</text>
+<path d="M346.86 68v251" stroke="#dae2e8"/>
+<text x="346.86" y="343" text-anchor="middle">4×</text>
+<path d="M419.29 68v251" stroke="#dae2e8"/>
+<text x="419.29" y="343" text-anchor="middle">6×</text>
+<path d="M491.71 68v251" stroke="#dae2e8"/>
+<text x="491.71" y="343" text-anchor="middle">8×</text>
+<path d="M564.14 68v251" stroke="#dae2e8"/>
+<text x="564.14" y="343" text-anchor="middle">10×</text>
+<path d="M636.57 68v251" stroke="#dae2e8"/>
+<text x="636.57" y="343" text-anchor="middle">12×</text>
+<path d="M709.0 68v251" stroke="#dae2e8"/>
+<text x="709.0" y="343" text-anchor="middle">14×</text>
+<path d="M238.21 68v251" stroke="#708090" stroke-dasharray="3 3"/>
+<text x="20" y="89">100 ms</text>
+<text x="138" y="89" text-anchor="middle">2</text>
+<path d="M272.26 84H282.4" stroke="#1b6e72"/>
+<circle cx="272.26" cy="78" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="272.98" cy="81" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="277.69" cy="84" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="282.4" cy="87" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="273.34" cy="90" r="3.3" fill="#1b6e72" opacity=".75"/>
+<text x="756" y="89">2.04×</text>
+<text x="138" y="120" text-anchor="middle">4</text>
+<path d="M356.63 115H365.69" stroke="#1b6e72"/>
+<circle cx="356.63" cy="109" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="356.63" cy="112" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="361.7" cy="115" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="357.72" cy="118" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="365.69" cy="121" r="3.3" fill="#1b6e72" opacity=".75"/>
+<text x="756" y="120">4.35×</text>
+<text x="138" y="151" text-anchor="middle">8</text>
+<path d="M438.48 146H524.67" stroke="#1b6e72"/>
+<circle cx="515.62" cy="140" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="438.48" cy="143" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="497.15" cy="146" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="458.04" cy="149" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="524.67" cy="152" r="3.3" fill="#1b6e72" opacity=".75"/>
+<text x="756" y="151">7.86×</text>
+<text x="138" y="182" text-anchor="middle">16</text>
+<path d="M469.62 177H685.46" stroke="#1b6e72"/>
+<circle cx="685.46" cy="171" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="552.55" cy="174" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="501.49" cy="177" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="631.5" cy="180" r="3.3" fill="#1b6e72" opacity=".75"/>
+<circle cx="469.62" cy="183" r="3.3" fill="#1b6e72" opacity=".75"/>
+<text x="756" y="182">10.11×</text>
+<text x="20" y="225">200 ms</text>
+<text x="138" y="225" text-anchor="middle">2</text>
+<path d="M272.26 220H282.03" stroke="#394fa0"/>
+<circle cx="279.5" cy="214" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="282.03" cy="217" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="272.26" cy="220" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="279.5" cy="223" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="272.26" cy="226" r="3.3" fill="#394fa0" opacity=".75"/>
+<text x="756" y="225">2.07×</text>
+<text x="138" y="256" text-anchor="middle">4</text>
+<path d="M337.08 251H358.81" stroke="#394fa0"/>
+<circle cx="353.01" cy="245" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="337.08" cy="248" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="358.81" cy="251" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="353.74" cy="254" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="337.08" cy="257" r="3.3" fill="#394fa0" opacity=".75"/>
+<text x="756" y="256">4.03×</text>
+<text x="138" y="287" text-anchor="middle">8</text>
+<path d="M433.05 282H523.22" stroke="#394fa0"/>
+<circle cx="523.22" cy="276" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="433.05" cy="279" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="512.36" cy="282" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="444.64" cy="285" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="461.66" cy="288" r="3.3" fill="#394fa0" opacity=".75"/>
+<text x="756" y="287">7.54×</text>
+<text x="138" y="318" text-anchor="middle">16</text>
+<path d="M509.46 313H675.68" stroke="#394fa0"/>
+<circle cx="675.68" cy="307" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="581.16" cy="310" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="509.46" cy="313" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="540.6" cy="316" r="3.3" fill="#394fa0" opacity=".75"/>
+<circle cx="642.37" cy="319" r="3.3" fill="#394fa0" opacity=".75"/>
+<text x="756" y="318">10.71×</text>
+<text x="20" y="373" fill="#506472" font-size="14">Each point is one paired run. Lines span the observed range. Dashed line marks equal throughput.</text>
+</g></svg>
