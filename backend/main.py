@@ -19,7 +19,11 @@ import uuid
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse, JSONResponse
+load_dotenv()
+
+from backend.profile import demo, require_seed
+from backend.observations import emit, load_events
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -97,7 +101,6 @@ from backend.reconciler import PaymentReconciler
 from backend.risk.engine import assess_order_risk, get_supplier_health_dashboard
 from backend.risk.models import RiskAssessmentModel, SupplierNodeModel
 
-load_dotenv()
 
 
 @asynccontextmanager
@@ -126,24 +129,42 @@ app.add_middleware(
 )
 
 
+_mock = MockPayPalGateway()
+
+
+@app.middleware("http")
+async def require_research_identity(request: Request, call_next):
+    path = request.url.path
+    if not demo() and path.startswith("/api/") and path not in ("/api/health", "/api/webhooks/paypal") and request.method != "OPTIONS":
+        if path.startswith(("/api/chaos/", "/api/eval/")) or path.endswith("/test-idempotency"):
+            return JSONResponse({"detail": "Demo operation unavailable"}, status_code=404)
+        token = os.getenv("SPLITLINK_API_TOKEN", "")
+        supplied = request.headers.get("Authorization", "").encode()
+        if len(token.encode()) < 32 or not hmac.compare_digest(supplied, ("Bearer " + token).encode()):
+            return JSONResponse({"detail": "Research API credential required"}, status_code=401)
+        try:
+            require_seed()
+        except RuntimeError:
+            return JSONResponse({"detail": "Merchant identity unavailable"}, status_code=503)
+    return await call_next(request)
+
+
 def get_gateway() -> PayPalGatewayInterface:
-    mode = os.getenv("PAYPAL_MODE", "auto").lower()
-    use_mock = os.getenv("USE_MOCK_PAYPAL", "false").lower() == "true"
-    client_id = os.getenv("PAYPAL_CLIENT_ID", "")
-    secret = os.getenv("PAYPAL_CLIENT_SECRET", "")
-
-    if mode == "mock" or use_mock or not client_id or client_id == "your_sandbox_client_id_here":
-        return MockPayPalGateway()
-
-    return PayPalGateway(
-        client_id=client_id,
-        client_secret=secret,
-        api_base=os.getenv("PAYPAL_API_BASE", "https://api-m.sandbox.paypal.com"),
-    )
+    mode = os.getenv("PAYPAL_MODE", "mock")
+    if mode == "mock":
+        return _mock
+    if mode != "sandbox" or os.getenv("SPLITLINK_PROFILE") == "demo":
+        raise HTTPException(503, "Choose mock or research sandbox mode")
+    client_id = os.getenv("PAYPAL_CLIENT_ID")
+    secret = os.getenv("PAYPAL_CLIENT_SECRET")
+    if not (client_id and secret):
+        raise HTTPException(503, "Missing sandbox credentials")
+    return PayPalGateway(client_id=client_id, client_secret=secret,
+                         api_base="https://api-m.sandbox.paypal.com")
 
 
 def get_coordinator() -> SplitPhaseCoordinator:
-    mode = os.getenv("SPLITLINK_LOCKING_MODE", "split_phase")
+    mode = "split_phase"
     return SplitPhaseCoordinator(SessionLocal, locking_mode=mode)
 
 
@@ -166,7 +187,7 @@ def _extract_auth_id(auth_resp: Dict[str, Any]) -> str:
             return str(authorizations[0]["id"])
     if auth_resp.get("id") and auth_resp.get("status") in ("CREATED", "PENDING", "COMPLETED"):
         return str(auth_resp["id"])
-    return f"AUTH-{uuid.uuid4().hex[:12].upper()}"
+    raise ValueError("Gateway response omitted the authorization handle")
 
 
 def _format_consent_display(choice: ConsentChoice, item_name: str, held_cents: int, swap_name: str = "", swap_cents: int = 0) -> str:
@@ -191,16 +212,13 @@ def _capture_ids_for_auth(db: Session, order_id: int, auth_id: str) -> List[str]
 
 @app.get("/api/health")
 def healthcheck():
-    mode = os.getenv("PAYPAL_MODE", "auto").lower()
-    use_mock = os.getenv("USE_MOCK_PAYPAL", "false").lower() == "true"
-    client_id = os.getenv("PAYPAL_CLIENT_ID", "")
-    is_mock = mode == "mock" or use_mock or not client_id or client_id == "your_sandbox_client_id_here"
-
+    mode = os.getenv("PAYPAL_MODE", "mock")
+    is_mock = mode == "mock"
     return {
         "status": "healthy",
         "protocol": "Split-Link v1",
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "paypal_mode": "mock" if is_mock else "sandbox",
+        "paypal_mode": mode,
         "gateway": "mock" if is_mock else "paypal_sandbox",
         "llm_model": ai_client.gemini_model,
         "groq_model": ai_client.groq_model,
@@ -264,6 +282,10 @@ def create_order(
     """Create PayPal order (`intent=AUTHORIZE`), lock Cart Merkle root, and issue session credentials."""
     _, pk_m = get_merchant_keypair()
 
+    if not demo() and not req.buyer_pubkey:
+        raise HTTPException(422, "Generate an independent buyer key and supply buyer_pubkey")
+    if len({it.sku for it in req.items}) != len(req.items):
+        raise HTTPException(422, "Each SKU must identify a single cart line")
     if req.buyer_pubkey:
         if req.buyer_pubkey.lower() == pk_m.lower():
             raise HTTPException(
@@ -313,7 +335,7 @@ def create_order(
             request_id=request_id,
         )
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"PayPal API error: {exc}")
+        raise HTTPException(status_code=502, detail="Order creation failed at gateway")
 
     paypal_order_id = paypal_order["id"]
     approval_url = next(
@@ -401,6 +423,8 @@ def authorize_order(
 ):
     """Authorize checkout hold once from CREATED/APPROVED; strictly blocks terminal states."""
     request_id = str(uuid.uuid4())
+    if not demo() and req and (req.promised_ship_ts or req.buyer_auth_sig):
+        raise HTTPException(400, "Sign the authorization returned by checkout using commit-auth")
     captured_order_ref: Dict[str, Any] = {}
 
     def _validate(db: Session, order: OrderModel) -> None:
@@ -459,6 +483,9 @@ def authorize_order(
 
         order.auth_id = auth_id
         order.status = OrderStatus.AUTHORIZED
+        emit(db, order, "authorized", total=total_cents)
+        if order.auth_commit_sig:
+            emit(db, order, "committed")
         order.held_cents = total_cents
         order.captured_cents = 0
         order.voided_cents = 0
@@ -513,6 +540,23 @@ def authorize_order(
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
 
 
+def _lock_protocol_order(db: Session, order_id: int) -> OrderModel:
+    """Serialize changes to the evidence chain with intent reservation and settlement."""
+    from sqlalchemy import text
+    if db.get_bind().dialect.name == "sqlite":
+        db.execute(text("BEGIN IMMEDIATE"))
+    order = db.query(OrderModel).filter(OrderModel.id == order_id).with_for_update().first()
+    if not order:
+        raise HTTPException(404, "Order not found")
+    pending = db.query(GatewayIntentModel).filter(
+        GatewayIntentModel.order_id == order_id,
+        GatewayIntentModel.state.in_([GatewayIntentState.PENDING, GatewayIntentState.UNKNOWN])
+    ).first()
+    if pending:
+        raise HTTPException(409, "Order locked pending reconciliation")
+    return order
+
+
 class CommitAuthRequest(BaseModel):
     buyer_auth_sig: str
     promised_ship_ts: Optional[str] = None
@@ -526,7 +570,7 @@ def attach_buyer_auth_commit(
     db: Session = Depends(get_db),
 ):
     """Attach buyer's Ed25519 AuthCommit signature after PayPal approval/authorization."""
-    order = db.query(OrderModel).filter(OrderModel.id == order_id).first()
+    order = _lock_protocol_order(db, order_id)
     if not order or not order.auth_id:
         raise HTTPException(status_code=404, detail="Authorized order not found")
     if not x_buyer_token or not order.buyer_token_hash or not hmac.compare_digest(
@@ -534,6 +578,10 @@ def attach_buyer_auth_commit(
     ):
         raise HTTPException(status_code=401, detail="Invalid or missing buyer access token")
 
+    if order.auth_commit_sig and order.auth_commit_sig != req.buyer_auth_sig:
+        raise HTTPException(409, "Checkout already committed")
+    if req.promised_ship_ts and req.promised_ship_ts != order.promised_ship_at.date().isoformat():
+        raise HTTPException(409, "Shipping date differs from the original checkout")
     auth0_row = (
         db.query(ReauthEpochModel)
         .filter(ReauthEpochModel.order_id == order.id, ReauthEpochModel.epoch == 0)
@@ -555,6 +603,8 @@ def attach_buyer_auth_commit(
     if not verify_auth_commit(commit_payload, req.buyer_auth_sig):
         raise HTTPException(status_code=403, detail="Invalid buyer Ed25519 AuthCommit signature")
 
+    if not order.auth_commit_sig:
+        emit(db, order, "committed")
     order.auth_commit_sig = req.buyer_auth_sig
     if req.promised_ship_ts:
         d = datetime.strptime(req.promised_ship_ts, "%Y-%m-%d").date()
@@ -586,7 +636,7 @@ def ship_partial_in_stock(
         if req and req.shipped_skus:
             in_stock = [
                 it for it in order.line_items
-                if it.sku in req.shipped_skus and it.status not in (LineItemStatus.SHIPPED, LineItemStatus.CANCELLED)
+                if it.sku in req.shipped_skus and it.status == LineItemStatus.IN_STOCK and not it.is_delayed
             ]
         else:
             if order.status != OrderStatus.AUTHORIZED:
@@ -595,6 +645,8 @@ def ship_partial_in_stock(
             if len(in_stock) == len(order.line_items) and len(in_stock) > 1:
                 in_stock = in_stock[:-1]
 
+        if req and req.shipped_skus and len(req.shipped_skus) != len(in_stock):
+            raise IntentConflictError(409, "Shipment must reference distinct available stock")
         if not in_stock:
             raise IntentConflictError(400, "No in-stock items available to capture")
 
@@ -679,6 +731,8 @@ def ship_partial_in_stock(
     def _settle(db: Session, order: OrderModel, _intent: GatewayIntentModel, rpc: Dict[str, Any]) -> Dict[str, Any]:
         cap_id = rpc["resource_id"]
         cap_cents = ctx["cap_cents"]
+        emit(db, order, "capture", amount=cap_cents,
+             items=[it.item_idx for it in order.line_items if it.id in ctx["item_ids"]])
         order.captured_cents = int(order.captured_cents) + cap_cents
         order.held_cents = ctx["remaining_after"]
         order.status = OrderStatus(ctx["target_status"])
@@ -808,6 +862,7 @@ def reauthorize_order_hold(
         now = datetime.now(timezone.utc)
         order.auth_id = new_auth_id
         order.reauth_epoch = next_epoch
+        emit(db, order, "rotated", previous=old_auth_id)
         order.reauth_chain_hash = h_next
         order.auth_created_at = now
         order.auth_expires_at = now + timedelta(days=29)
@@ -876,6 +931,22 @@ def parse_supplier_notice(
         is_live_ai = False
         model_name = "mock"
         provider_label = "MOCK / CACHED"
+
+    buyer_locale = (req.buyer_locale or "en").lower().strip()
+    if buyer_locale not in SUPPORTED_LOCALES:
+        buyer_locale = "en"
+
+    template_str, _, _ = ai_client.generate_localized_template(
+        reason=extraction.reason, buyer_locale=buyer_locale
+    )
+
+    # Parsing can take seconds. Re-read under lock only after all provider calls.
+    db.rollback()
+    order = _lock_protocol_order(db, req.order_id)
+    if order.status.value in ORDER_TERMINAL_STATES:
+        raise HTTPException(409, "Order settled during notice parsing")
+    if not demo() and not order.auth_commit_sig:
+        raise HTTPException(403, "Buyer checkout commitment required")
 
     order_items_dict = [
         {"sku": it.sku, "name": it.name, "amount": it.amount, "id": it.id}
@@ -952,13 +1023,6 @@ def parse_supplier_notice(
     n_hash = hash_delay_notice(notice_payload)
     n_sig = sign_delay_notice(sk_m, notice_payload)
 
-    buyer_locale = (req.buyer_locale or "en").lower().strip()
-    if buyer_locale not in SUPPORTED_LOCALES:
-        buyer_locale = "en"
-
-    template_str, _, _ = ai_client.generate_localized_template(
-        reason=extraction.reason, buyer_locale=buyer_locale
-    )
     buyer_msg = fill_buyer_message_template(
         template=template_str,
         item_name=matched_item["name"] if matched_item else extraction.item_identifier,
@@ -993,6 +1057,8 @@ def parse_supplier_notice(
         buyer_message=buyer_msg,
         created_at=datetime(current_date.year, current_date.month, current_date.day, tzinfo=timezone.utc),
     )
+    if notice_status == NoticeStatus.APPROVED and order.auth_id:
+        emit(db, order, "notice", item=item_idx, notice=n_hash, requires_consent=ftc_tier == FTC_TIER_2_OPT_IN)
     db.add(notice_record)
     db.commit()
 
@@ -1028,7 +1094,7 @@ def issue_consent_challenge(
     current_date: date = Depends(get_current_date),
 ):
     """Issue a one-time capability nonce + exact preimage context to an authenticated buyer."""
-    order = db.query(OrderModel).filter(OrderModel.id == order_id).first()
+    order = _lock_protocol_order(db, order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
 
@@ -1104,6 +1170,7 @@ def issue_consent_challenge(
             buyer_locale="en",
             created_at=datetime(current_date.year, current_date.month, current_date.day, tzinfo=timezone.utc),
         )
+        emit(db, order, "notice", item=delayed_item.item_idx, notice=n_hash, requires_consent=False)
         db.add(latest_notice)
         db.flush()
 
@@ -1206,12 +1273,19 @@ def submit_buyer_consent(
             .order_by(DelayNoticeModel.id.desc())
             .first()
         )
+        if not demo() and notice and db.query(DelayNoticeModel).filter(
+            DelayNoticeModel.order_id == order.id, DelayNoticeModel.item_idx == cap_row.item_idx,
+            DelayNoticeModel.status == NoticeStatus.APPROVED, DelayNoticeModel.id > notice.id
+        ).first():
+            raise IntentConflictError(409, "Consent challenge has been superseded")
         if not notice or not notice.notice_hash:
             raise IntentConflictError(409, "Missing approved signed delay notice for capability round")
 
         item_cents = int(target_item.line_cents or (int(target_item.unit_cents) * int(target_item.quantity)))
         swap_name = ""
         swap_cents: Optional[int] = None
+        if not demo() and req.choice == ConsentChoice.SWAP and item_cents != order.held_cents:
+            raise IntentConflictError(409, "A final swap must be the only outstanding item")
         if req.choice == ConsentChoice.SWAP:
             try:
                 swap_name, swap_cents = validate_swap_choice(req.swapped_sku or "", min(item_cents, int(order.held_cents)))
@@ -1397,6 +1471,13 @@ def submit_buyer_consent(
                 )
             )
 
+        emit(db, order, "consent", item=ctx["item_idx"], notice=ctx["notice_hash"], choice=req.choice.value)
+        if req.choice == ConsentChoice.SWAP:
+            emit(db, order, "capture", items=[ctx["item_idx"]], amount=ctx["swap_cents"],
+                 release=ctx["held_cents"] - ctx["swap_cents"])
+        elif req.choice == ConsentChoice.CANCEL:
+            emit(db, order, "void")
+        emit(db, order, "checkpoint", held=int(order.held_cents))
         chain_digest = compute_chain_digest(ctx["prev_hash"], ctx["payload"], req.buyer_signature or "")
         sth = build_sth_payload(
             order_ref=order.paypal_order_id,
@@ -1483,6 +1564,8 @@ def fulfill_delayed_item(
             raise IntentConflictError(400, "No held amount remaining to capture")
 
         delayed_items = [it for it in order.line_items if it.status == LineItemStatus.DELAYED]
+        if not demo() and (not delayed_items or sum(int(d.line_cents) for d in delayed_items) != order.held_cents):
+            raise IntentConflictError(409, "Held amount must match the delayed items")
         for dit in delayed_items:
             latest_n = (
                 db.query(DelayNoticeModel)
@@ -1494,6 +1577,8 @@ def fulfill_delayed_item(
                 .order_by(DelayNoticeModel.id.desc())
                 .first()
             )
+            if not demo() and not latest_n:
+                raise IntentConflictError(409, "A signed notice is required for each delayed item")
             if latest_n and latest_n.ftc_tier == FTC_TIER_2_OPT_IN:
                 explicit_optin = (
                     db.query(BuyerConsentModel)
@@ -1501,6 +1586,7 @@ def fulfill_delayed_item(
                         BuyerConsentModel.order_id == order.id,
                         BuyerConsentModel.notice_hash == latest_n.notice_hash,
                         BuyerConsentModel.choice.in_([ConsentChoice.WAIT, ConsentChoice.SWAP]),
+                        BuyerConsentModel.auth_id == order.auth_id if not demo() else True,
                     )
                     .first()
                 )
@@ -1557,6 +1643,8 @@ def fulfill_delayed_item(
     def _settle(db: Session, order: OrderModel, _intent: GatewayIntentModel, rpc: Dict[str, Any]) -> Dict[str, Any]:
         cap_id = rpc["resource_id"]
         amt_cents = ctx["amount_cents"]
+        emit(db, order, "capture", amount=amt_cents,
+             items=[it.item_idx for it in order.line_items if it.id in ctx["delayed_item_ids"]])
         order.captured_cents = int(order.captured_cents) + amt_cents
         order.held_cents = 0
         order.status = OrderStatus.COMPLETED
@@ -1633,9 +1721,11 @@ def evaluate_ftc_deadline(
         if not latest_n or not latest_n.deadline_ts:
             raise HTTPException(status_code=400, detail="No approved delay notice with deadline on order")
 
+        observed = (latest_n.id, order.auth_id)
         has_consent = (
             db.query(BuyerConsentModel)
-            .filter(BuyerConsentModel.order_id == order.id, BuyerConsentModel.notice_hash == latest_n.notice_hash)
+            .filter(BuyerConsentModel.order_id == order.id, BuyerConsentModel.notice_hash == latest_n.notice_hash,
+                    BuyerConsentModel.auth_id == order.auth_id if not demo() else True)
             .first()
             is not None
         )
@@ -1662,6 +1752,11 @@ def evaluate_ftc_deadline(
     def _validate(db: Session, o: OrderModel) -> None:
         if o.status.value in ORDER_TERMINAL_STATES or not o.auth_id:
             raise IntentConflictError(409, "Order terminal or un-authorized")
+        current = (db.query(DelayNoticeModel).filter_by(order_id=o.id, status=NoticeStatus.APPROVED)
+                   .order_by(DelayNoticeModel.id.desc()).first())
+        if current is None or (current.id, o.auth_id) != observed or db.query(BuyerConsentModel).filter_by(
+                order_id=o.id, notice_hash=current.notice_hash, auth_id=o.auth_id).first():
+            raise IntentConflictError(409, "Notice, authorization or consent changed during deadline evaluation")
         ctx["auth_id"] = o.auth_id
         ctx["held_cents"] = int(o.held_cents)
 
@@ -1689,6 +1784,7 @@ def evaluate_ftc_deadline(
     def _settle(db: Session, o: OrderModel, _intent: GatewayIntentModel, _rpc_res: Dict[str, Any]) -> Dict[str, Any]:
         o.voided_cents = int(o.voided_cents) + int(o.held_cents)
         o.held_cents = 0
+        emit(db, o, "void")
         o.status = OrderStatus.VOIDED
         for it in o.line_items:
             if it.status == LineItemStatus.DELAYED:
@@ -1726,53 +1822,28 @@ def recover_unknown_intents(
     db: Session = Depends(get_db),
     gateway: PayPalGatewayInterface = Depends(get_gateway),
 ):
-    """Phase-C crash recovery for UNKNOWN gateway intents by polling authoritative gateway status."""
-    order = db.query(OrderModel).filter(OrderModel.id == order_id).first()
-    if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
-
-    unknowns = (
-        db.query(GatewayIntentModel)
-        .filter(
+    """Only resolve outcomes backed by a request-specific terminal receipt."""
+    from backend.gateway.intent_runner import short_immediate_tx
+    with short_immediate_tx(db):
+        order = db.get(OrderModel, order_id)
+        if not order:
+            raise HTTPException(404, "Order not found")
+        resolved, unresolved = [], []
+        rows = db.query(GatewayIntentModel).filter(
             GatewayIntentModel.order_id == order_id,
-            GatewayIntentModel.state == GatewayIntentState.UNKNOWN,
-        )
-        .all()
-    )
-    resolved = []
-    for intent in unknowns:
-        live_status = None
-        if order.auth_id:
-            try:
-                live_status = gateway.get_authorization(order.auth_id).get("status")
-            except Exception:
-                live_status = None
-        if intent.action == "FINAL_CAPTURE" and live_status == "CAPTURED" and int(order.held_cents) > 0:
-            order.captured_cents = int(order.captured_cents) + int(order.held_cents)
-            order.held_cents = 0
-            order.status = OrderStatus.COMPLETED
-            intent.state = GatewayIntentState.SETTLED
-        elif live_status == "VOIDED" and int(order.held_cents) > 0:
-            order.voided_cents = int(order.voided_cents) + int(order.held_cents)
-            order.held_cents = 0
-            order.status = OrderStatus.VOIDED
-            intent.state = GatewayIntentState.SETTLED
-        else:
-            intent.state = GatewayIntentState.ABORTED
-        if order.status == OrderStatus.CREATED:
-            if int(order.captured_cents) != 0 or int(order.held_cents) != 0 or int(order.voided_cents) != 0:
-                raise HTTPException(status_code=500, detail="CREATED order corrupted non-zero monetary ledger balances")
-        else:
-            assert_monetary_conservation(
-                int(order.total_cents),
-                int(order.captured_cents),
-                int(order.held_cents),
-                int(order.voided_cents),
-            )
-        resolved.append({"intent_id": intent.intent_id, "new_state": intent.state.value, "gateway_status": live_status})
-
-    db.commit()
-    return {"order_id": order.id, "order_status": order.status.value, "resolved_intents": resolved}
+            GatewayIntentModel.state.in_([GatewayIntentState.UNKNOWN, GatewayIntentState.PENDING])
+        ).all()
+        for intent in rows:
+            # A coarse authorization status cannot identify which request executed.
+            if (intent.state == GatewayIntentState.UNKNOWN and isinstance(gateway, MockPayPalGateway)
+                    and gateway.confirmed_unsent(intent.idempotency_key)):
+                intent.state = GatewayIntentState.ABORTED
+                resolved.append({"intent_id": intent.intent_id, "new_state": intent.state.value})
+            else:
+                unresolved.append(intent.intent_id)
+        result = {"order_id": order.id, "order_status": order.status.value,
+                  "resolved_intents": resolved, "unresolved_intents": unresolved}
+    return result
 
 
 # Webhook Handler
@@ -1784,15 +1855,26 @@ async def paypal_webhook_handler(
     gateway: PayPalGatewayInterface = Depends(get_gateway),
 ):
     """PayPal Webhook Signature Verification with idempotent audit update."""
-    raw_body = await request.body()
-    body_str = raw_body.decode("utf-8")
+    raw_body = bytearray()
+    async for chunk in request.stream():
+        if len(raw_body) + len(chunk) > 1024 * 1024:
+            raise HTTPException(413, "Webhook too large")
+        raw_body.extend(chunk)
+    try:
+        body_str = raw_body.decode("utf-8")
+        event = json.loads(body_str)
+        if not isinstance(event, dict) or not isinstance(event.get("resource", {}), dict):
+            raise ValueError
+    except (ValueError, RecursionError):
+        raise HTTPException(400, "Malformed webhook")
     headers = dict(request.headers)
     webhook_id = os.getenv("PAYPAL_WEBHOOK_ID", "")
 
+    if not demo() and (not webhook_id or isinstance(gateway, MockPayPalGateway)):
+        raise HTTPException(403, "Sandbox webhook verification is not configured")
     if not gateway.verify_webhook_signature(headers, body_str, webhook_id):
         raise HTTPException(status_code=401, detail="Webhook signature verification failed")
 
-    event = json.loads(body_str)
     event_type = event.get("event_type")
     resource = event.get("resource", {})
 
@@ -2085,6 +2167,13 @@ def get_order_details(order_id: int, db: Session = Depends(get_db)):
 
 
 # Cryptographic Evidence & Audit Trail
+
+@app.get("/api/orders/{order_id}/trace")
+def order_trace(order_id: int, db: Session = Depends(get_db)):
+    if not db.get(OrderModel, order_id):
+        raise HTTPException(404, "Order not found")
+    return load_events(db, order_id)
+
 
 @app.get("/api/orders/{order_id}/evidence")
 def get_order_evidence(order_id: int, db: Session = Depends(get_db)):
@@ -2444,7 +2533,7 @@ async def event_stream(request: Request, db: Session = Depends(get_db)):
 
 FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 
-if FRONTEND_DIST.exists():
+if demo() and FRONTEND_DIST.exists():
     assets_dir = FRONTEND_DIST / "assets"
     if assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")

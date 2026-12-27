@@ -402,23 +402,25 @@ class GatewayIntentModel(Base):
 # Pydantic Schemas
 
 class LineItemSchema(BaseModel):
-    sku: str
-    name: str
+    sku: str = Field(min_length=1, max_length=127, pattern=r"\S")
+    name: str = Field(min_length=1, max_length=127, pattern=r"\S")
     amount: float = Field(gt=0)
-    quantity: int = Field(default=1, ge=1)
+    quantity: int = Field(default=1, ge=1, le=10000, strict=True)
     status: LineItemStatus = LineItemStatus.IN_STOCK
 
-    @field_validator("amount")
+    @field_validator("amount", mode="before")
     @classmethod
     def validate_exact_minor_units(cls, v: float) -> float:
         cents = to_cents(v, allow_zero=False)
+        if cents > 100_000_000:
+            raise ValueError("Item exceeds the research cart limit")
         return cents_to_dollars(cents)
 
 
 class OrderCreateRequest(BaseModel):
-    items: list[LineItemSchema] = Field(min_length=1)
-    currency: str = "USD"
-    buyer_pubkey: Optional[str] = None
+    items: list[LineItemSchema] = Field(min_length=1, max_length=100)
+    currency: str = Field(default="USD", pattern="^USD$")
+    buyer_pubkey: Optional[str] = Field(default=None, pattern="^[0-9A-Fa-f]{64}$")
 
 
 class OrderResponse(BaseModel):
@@ -588,3 +590,13 @@ def compute_consent_hash(displayed_text: str, choice: str, timestamp: str) -> st
         ensure_ascii=False,
     )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+class ProtocolEvent(Base):
+    """Ordered observations written in the same transaction as the ledger."""
+    __tablename__ = "protocol_events"
+    __table_args__ = (UniqueConstraint("order_id", "seq"),)
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, ForeignKey("orders.id"), nullable=False)
+    seq = Column(Integer, nullable=False)
+    event_json = Column(Text, nullable=False)

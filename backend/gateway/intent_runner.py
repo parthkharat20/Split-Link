@@ -92,6 +92,9 @@ class SplitPhaseCoordinator:
         """Phase A: Acquire short BEGIN IMMEDIATE lock, validate invariants, and reserve PENDING intent."""
         payload_hash = compute_intent_payload_hash(action, params)
         if self.locking_mode == "coarse_blocking":
+            from backend.profile import demo
+            if not demo():
+                raise IntentConflictError(403, "Coarse mode is a mock benchmark only")
             deferred = GatewayIntentModel(
                 intent_id=f"INT-{uuid.uuid4().hex[:16].upper()}",
                 order_id=order_id,
@@ -139,13 +142,14 @@ class SplitPhaseCoordinator:
             .first()
         )
         if existing_key:
+            if existing_key.order_id != order_id or existing_key.action != action:
+                raise IntentConflictError(409, "Idempotency key belongs to a different operation")
             if existing_key.payload_sha256 != payload_hash:
                 raise IntentConflictError(
                     409,
                     f"Idempotency key '{idempotency_key}' reused with conflicting payload",
                 )
             if existing_key.state == GatewayIntentState.SETTLED:
-                db.expunge(existing_key)
                 return existing_key
             raise IntentConflictError(
                 409,
@@ -168,6 +172,9 @@ class SplitPhaseCoordinator:
                 f"Order {order_id} locked by unresolved gateway intent {in_flight.intent_id} ({in_flight.state.value})",
             )
 
+        from backend.profile import demo
+        if not demo() and action != "AUTHORIZE" and not order.auth_commit_sig:
+            raise IntentConflictError(403, "Buyer checkout commitment required")
         resolved_cents = validate_fn(db, order) if validate_fn is not None else None
         final_amount_cents = int(amount_cents if resolved_cents is None else resolved_cents)
 
@@ -215,8 +222,8 @@ class SplitPhaseCoordinator:
                 f"Gateway timeout; intent {intent.intent_id} marked UNKNOWN for recovery: {exc}",
             ) from exc
         except Exception as exc:
-            self._mark_intent_state(intent.intent_id, GatewayIntentState.ABORTED, str(exc))
-            raise IntentConflictError(502, f"Gateway/reconciliation failed closed: {exc}") from exc
+            self._mark_intent_state(intent.intent_id, GatewayIntentState.UNKNOWN, type(exc).__name__)
+            raise IntentConflictError(502, "Gateway outcome requires reconciliation") from exc
 
         # Phase C: Short BEGIN IMMEDIATE commit applying monetary deltas + conservation invariant
         with self.session_factory() as db:
@@ -230,6 +237,8 @@ class SplitPhaseCoordinator:
                 if not locked_intent or not order:
                     raise IntentConflictError(404, "Order or intent vanished before Phase C")
 
+                if locked_intent.state != GatewayIntentState.PENDING or locked_intent.order_id != order.id:
+                    raise IntentConflictError(409, "Intent is no longer pending")
                 response = settle_fn(db, order, locked_intent, rpc_result)
                 assert_monetary_conservation(
                     int(order.total_cents),
@@ -264,6 +273,9 @@ class SplitPhaseCoordinator:
                     idempotency_key=intent.idempotency_key,
                     validate_fn=validate_fn,
                 )
+                if locked_intent.state == GatewayIntentState.SETTLED:
+                    return {"idempotent_replay": True, "intent_id": locked_intent.intent_id,
+                            "paypal_resource_id": locked_intent.paypal_resource_id}
                 order = db.query(OrderModel).filter(OrderModel.id == intent.order_id).first()
                 try:
                     rpc_result = gateway_fn()
@@ -276,6 +288,8 @@ class SplitPhaseCoordinator:
                     locked_intent.error_message = str(exc)
                     raise IntentConflictError(502, str(exc)) from exc
 
+                if locked_intent.state != GatewayIntentState.PENDING or locked_intent.order_id != order.id:
+                    raise IntentConflictError(409, "Intent is no longer pending")
                 response = settle_fn(db, order, locked_intent, rpc_result)
                 assert_monetary_conservation(
                     int(order.total_cents),
@@ -298,7 +312,7 @@ class SplitPhaseCoordinator:
                     .filter(GatewayIntentModel.intent_id == intent_id)
                     .first()
                 )
-                if rec:
+                if rec and rec.state == GatewayIntentState.PENDING:
                     rec.state = state
                     rec.error_message = error_msg
                     rec.updated_at = datetime.now(timezone.utc)

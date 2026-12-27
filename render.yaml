@@ -5,9 +5,19 @@ services:
     plan: free
     buildCommand: |
       pip install -r backend/requirements.txt
-      cd frontend && npm install && npm run build && cd ..
+      cd frontend && npm ci && npm run build && cd ..
     startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
     envVars:
+      - key: SPLITLINK_PROFILE
+        value: research
+      - key: SPLITLINK_API_TOKEN
+        sync: false
+      - key: SPLITLINK_MERCHANT_KEY_SEED
+        sync: false
+      - key: ACTIVE_LLM_PROVIDER
+        value: mock
+      - key: PAYPAL_WEBHOOK_ID
+        sync: false
       - key: PAYPAL_CLIENT_ID
         sync: false
       - key: PAYPAL_CLIENT_SECRET
@@ -17,11 +27,9 @@ services:
       - key: GROQ_API_KEY
         sync: false
       - key: PAYPAL_MODE
-        value: sandbox
-      - key: USE_MOCK_PAYPAL
-        value: "false"
+        value: mock
       - key: AUTO_SEED_DEMO_DATA
-        value: "true"
+        value: "false"
       - key: FRONTEND_URL
         fromService:
           name: authhorizon

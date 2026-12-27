@@ -34,6 +34,11 @@ def test_cli_arbitrator_valid_and_tamper_modes(tmp_path: Path) -> None:
     assert rc == 0 and res["valid"] is True and res["code"] == "VALID_DISPUTE_BUNDLE"
     assert res["checked_consents"] == 2 and res["verified_checkpoints"] == 1
 
+    rc_u, missing = _run_cli(["--bundle", str(bundle_file), "--checkpoints", str(cp_file)])
+    assert rc_u == 3 and missing["code"] == "UNPINNED_IDENTITIES"
+    rc_w, missing = _run_cli(["--bundle", str(bundle_file), "--pk-merchant", pk_m, "--pk-buyer", pk_b])
+    assert rc_w == 3 and missing["code"] == "NO_WITNESS"
+
     # 2. Tail-truncated merchant bundle -> exit 1 + TAIL_TRUNCATION_PROVEN
     trunc_file = tmp_path / "truncated.json"
     trunc_file.write_text(json.dumps({**bundle, "consent_records": bundle["consent_records"][:1]}), encoding="utf-8")

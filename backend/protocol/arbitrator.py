@@ -56,7 +56,14 @@ def verify_dispute_bundle(
     bundle: Dict[str, Any],
     buyer_checkpoints: Optional[Sequence[Dict[str, Any]]] = None,
 ) -> DisputeVerdict:
-    """Verify full Split-Link dispute bundle offline using only public keys and buyer STH_k."""
+    """A malformed report cannot produce a successful verdict."""
+    try:
+        return _verify(pk_merchant_hex, pk_buyer_hex, bundle, buyer_checkpoints)
+    except (ValueError, TypeError, KeyError, AttributeError, IndexError, OverflowError):
+        return _fail("MALFORMED_EVIDENCE", "Invalid field, type or encoding in evidence")
+
+
+def _verify(pk_merchant_hex, pk_buyer_hex, bundle, buyer_checkpoints):
     if not pk_merchant_hex or not pk_buyer_hex:
         return _fail("MISSING_PUBLIC_KEYS", "Both merchant and buyer Ed25519 public keys are required")
     if pk_merchant_hex.lower() == pk_buyer_hex.lower():
@@ -75,6 +82,14 @@ def verify_dispute_bundle(
     if not cart_items or not auth_commit or not auth_commit_sig:
         return _fail("MISSING_AUTH_COMMIT", "Missing initial cart manifest or Buyer AuthCommit signature")
     try:
+        for index, item in enumerate(cart_items):
+            qty = item.get("qty", item.get("quantity", 1))
+            unit = item["unit_cents"]
+            if (type(qty) is not int or type(unit) is not int or min(unit, qty) <= 0 or
+                    type(item.get("line_cents", 0)) is not int or
+                    item.get("line_cents", unit * qty) != unit * qty or
+                    item.get("idx", index) != index):
+                raise ValueError("Invalid cart amounts or ordering")
         tree = build_cart_merkle_tree(cart_items)
     except (KeyError, ValueError, TypeError) as exc:
         return _fail("INVALID_CART_LEAF", f"Invalid checkout cart leaf specification: {exc}")
@@ -85,6 +100,22 @@ def verify_dispute_bundle(
         return _fail("AUTH_COMMIT_KEY_MISMATCH", "AuthCommit keys do not match arbitrator public keys")
     if not verify_auth_commit(auth_commit, auth_commit_sig):
         return _fail("INVALID_AUTH_COMMIT_SIG", "Buyer Ed25519 AuthCommit signature invalid")
+
+    ref = auth_commit["order_ref"]
+    if order.get("order_ref") != ref or any(
+        r.get("order_ref") != ref for r in
+        [n["notice_payload"] for n in notices] + consents +
+        [r["sth"] for r in consents] + [c["sth"] for c in buyer_checkpoints or []]
+    ):
+        return _fail("ORDER_REFERENCE_MISMATCH", "Records must refer to the same checkout")
+    if any(type(order[field]) is not int for field in
+           ("total_cents", "captured_cents", "held_cents", "voided_cents")):
+        return _fail("INVALID_MINOR_UNITS", "Ledger amounts must be integer cents")
+    ids = [r["paypal_capture_id"] for r in captures]
+    if any(not isinstance(i, str) or not i for i in ids) or len(set(ids)) != len(ids) or any(
+        type(r["amount_cents"]) is not int or r["amount_cents"] <= 0 for r in captures
+    ):
+        return _fail("INVALID_CAPTURE", "Captures require distinct IDs and positive integer amounts")
 
     # 2. Integer minor-unit monetary conservation check (P5)
     try:
@@ -118,12 +149,21 @@ def verify_dispute_bundle(
 
     prev_hash = expected_h0
     prev_auth = auth_0
+    if not reauth_epochs:
+        return _fail("MISSING_LINEAGE", "No authorization history")
     for epoch_idx, ep in enumerate(reauth_epochs):
+        if (type(ep["epoch"]) is not int or ep["epoch"] != epoch_idx or
+                (epoch_idx and (not ep["auth_id"] or ep["auth_id"] in valid_reauth_hashes
+                                or ep.get("prev_auth_id", prev_auth) != prev_auth)) or
+                ("retired" in ep and ep["retired"] is not (epoch_idx < len(reauth_epochs) - 1))):
+            return _fail("REAUTH_LINEAGE_BROKEN", "Unexpected epoch, handle or retirement state")
         cur_auth = str(ep.get("auth_id", ""))
         ep_hash = str(ep.get("reauth_chain_hash", ""))
         rem_cents = int(ep.get("uncaptured_cents", -1))
+        if type(ep.get("uncaptured_cents")) is not int or not 0 < rem_cents <= total_cents:
+            return _fail("REAUTH_LINEAGE_BROKEN", "Invalid outstanding balance")
         if int(ep.get("epoch", -1)) == 0:
-            if cur_auth != auth_0 or ep_hash != expected_h0:
+            if cur_auth != auth_0 or ep_hash != expected_h0 or rem_cents != total_cents:
                 return _fail("REAUTH_GENESIS_MISMATCH", f"Epoch 0 mismatch at index {epoch_idx}")
             continue
         try:
@@ -136,6 +176,8 @@ def verify_dispute_bundle(
         prev_hash = ep_hash
         prev_auth = cur_auth
 
+    if order.get("auth_id", prev_auth) != prev_auth:
+        return _fail("REAUTH_LINEAGE_BROKEN", "Current handle differs from the end of the lineage")
     for cap in captures:
         c_auth = str(cap.get("auth_id", ""))
         c_rhash = str(cap.get("reauth_chain_hash", ""))
@@ -144,6 +186,11 @@ def verify_dispute_bundle(
                 "CAPTURE_UNLINKED_AUTH",
                 f"Capture {cap.get('paypal_capture_id')} uses unlinked auth_id/reauth_hash",
             )
+
+        if "reauth_epoch" in cap:
+            index = cap["reauth_epoch"]
+            if type(index) is not int or not 0 <= index < len(reauth_epochs) or reauth_epochs[index]["auth_id"] != c_auth:
+                return _fail("CAPTURE_UNLINKED_AUTH", "Capture epoch and handle differ")
 
     # 4. Signed Delay Notice verification (P3)
     notice_hashes: Dict[str, Dict[str, Any]] = {}
@@ -283,7 +330,13 @@ def verify_dispute_bundle(
         cap_rhash = str(cap.get("reauth_chain_hash", ""))
         cap_item_idx = cap.get("item_idx")
 
+        if ctype not in {"SWAP", "DELAYED_RESOLUTION", "IN_STOCK_SHIPMENT"}:
+            return _fail("INVALID_CAPTURE", "Unrecognized settlement type")
+        if cap_item_idx is not None and (type(cap_item_idx) is not int or not 0 <= cap_item_idx < len(cart_items)):
+            return _fail("INVALID_CAPTURE", "Unknown item")
         if ctype == "SWAP":
+            if cap_item_idx is None or not cap.get("settled_sku"):
+                return _fail("UNCONSENTED_OR_SKEWED_SWAP", "Missing replacement item or SKU")
             cap_sku = cap.get("settled_sku")
             matching_swap = [
                 rec
@@ -292,8 +345,8 @@ def verify_dispute_bundle(
                 and str(rec.get("auth_id", "")) == cap_auth
                 and str(rec.get("reauth_hash", "")) == cap_rhash
                 and int(rec.get("swapped_cents") or -1) == cap_amt
-                and (cap_item_idx is None or int(rec.get("item_idx", -1)) == int(cap_item_idx))
-                and (cap_sku is None or rec.get("swapped_sku") == cap_sku)
+                and rec.get("item_idx") == cap_item_idx
+                and rec.get("swapped_sku") == cap_sku
             ]
             if not matching_swap:
                 return _fail(
@@ -337,7 +390,9 @@ def verify_dispute_bundle(
     return DisputeVerdict(
         valid=True,
         code="VALID_DISPUTE_BUNDLE",
-        reason="Cart Merkle commitment, conservation, reauth chain, FTC rules, and bilateral witness checkpoints verified",
+        reason=("Records agree with the supplied checkpoint evidence" if verified_cp
+                else "Records are internally consistent. No external checkpoint was checked."),
+        details={"highest_witnessed_sequence": max((cp["sth"]["seq"] for cp in buyer_checkpoints or []), default=None)},
         checked_consents=len(consents),
         verified_checkpoints=verified_cp,
     )

@@ -22,6 +22,8 @@ def to_cents(value: NumberLike, *, allow_zero: bool = True) -> int:
     if not dec.is_finite():
         raise ValueError(f"Non-finite currency amount: {value!r}")
 
+    if dec.adjusted() > 13 or len(dec.as_tuple().digits) > 24 or dec.as_tuple().exponent < -24:
+        raise ValueError("Amount exceeds supported precision or range")
     scaled = dec * Decimal(100)
     if scaled != scaled.to_integral_value():
         raise ValueError(

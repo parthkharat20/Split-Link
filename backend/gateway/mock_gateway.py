@@ -24,6 +24,7 @@ from backend.protocol.money import format_cents, to_cents
 class MockPayPalGateway(PayPalGatewayInterface):
     def __init__(self) -> None:
         self._lock = threading.RLock()
+        self._unsent = set()
         self.orders: Dict[str, Dict[str, Any]] = {}
         self.authorizations: Dict[str, Dict[str, Any]] = {}
         self.captures: Dict[str, Dict[str, Any]] = {}
@@ -35,6 +36,10 @@ class MockPayPalGateway(PayPalGatewayInterface):
         self.simulate_ghost_capture: bool = False
         self.simulate_void_rejection: bool = False
         self.simulated_rtt_seconds: float = 0.0
+
+    def confirmed_unsent(self, request_id: str) -> bool:
+        with self._lock:
+            return request_id in self._unsent and request_id not in self._idempotency_payloads
 
     def _sleep_rtt(self) -> None:
         if self.simulated_rtt_seconds > 0.0:
@@ -50,6 +55,8 @@ class MockPayPalGateway(PayPalGatewayInterface):
     def create_order(self, items: List[Dict[str, Any]], total_amount: float, request_id: str) -> Dict[str, Any]:
         self._sleep_rtt()
         if self.simulate_network_timeout:
+            with self._lock:
+                self._unsent.add(request_id)
             raise TimeoutError("Simulated PayPal gateway timeout on create_order")
 
         with self._lock:
@@ -82,6 +89,8 @@ class MockPayPalGateway(PayPalGatewayInterface):
     def authorize_order(self, paypal_order_id: str, request_id: str) -> Dict[str, Any]:
         self._sleep_rtt()
         if self.simulate_network_timeout:
+            with self._lock:
+                self._unsent.add(request_id)
             raise TimeoutError("Simulated PayPal gateway timeout on authorize_order")
 
         with self._lock:
@@ -138,6 +147,8 @@ class MockPayPalGateway(PayPalGatewayInterface):
     ) -> Dict[str, Any]:
         self._sleep_rtt()
         if self.simulate_network_timeout:
+            with self._lock:
+                self._unsent.add(request_id)
             raise TimeoutError("Simulated PayPal gateway timeout on capture_authorization")
 
         with self._lock:
@@ -195,6 +206,8 @@ class MockPayPalGateway(PayPalGatewayInterface):
         """Mint a fresh authorization handle for remaining funds and monotonically retire old handle."""
         self._sleep_rtt()
         if self.simulate_network_timeout:
+            with self._lock:
+                self._unsent.add(request_id)
             raise TimeoutError("Simulated PayPal gateway timeout on reauthorize_authorization")
 
         with self._lock:

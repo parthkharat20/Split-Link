@@ -1,16 +1,8 @@
 #!/usr/bin/env python3
-"""
-Standalone Zero-Trust Offline Dispute Arbitrator for Split-Link Bundles
+"""Verify a Split-Link evidence file against independently pinned keys and checkpoints.
 
-Adjudicates a merchant-exported evidence bundle strictly from public Ed25519
-keys and optional buyer-held witness checkpoints (`STH_k`)—with zero database,
-FastAPI server, or merchant secret access.
-
-Exit codes:
-  0: Evidence bundle, monetary conservation, FTC compliance, and buyer checkpoints valid.
-  1: Cryptographic tamper, key confusion, unconsented swap, FTC violation,
-     equivocation, or tail truncation proven.
-  2: File I/O or malformed JSON input error.
+Exit 0 for consistent witnessed records, 1 for rejection, 2 for invalid input,
+or 3 when identities or an independent checkpoint are missing.
 """
 
 import argparse
@@ -24,6 +16,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.protocol.arbitrator import DisputeVerdict, verify_dispute_bundle  # noqa: E402
+
+
+def _unique(pairs):
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("Duplicate field in evidence")
+    return dict(pairs)
 
 
 def _load_checkpoints(raw: Any) -> List[Dict[str, Any]]:
@@ -46,7 +44,11 @@ def arbitrate_files(
     pk_merchant: Optional[str] = None,
     pk_buyer: Optional[str] = None,
 ) -> DisputeVerdict:
-    bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+    bundle = json.loads(bundle_path.read_text(encoding="utf-8"), object_pairs_hook=_unique)
+    if not isinstance(bundle, dict):
+        raise ValueError("Expected an evidence object")
+    if bool(pk_merchant) != bool(pk_buyer):
+        raise ValueError("Supply both independent keys or neither")
     order_meta = bundle.get("order") or {}
     auth_commit = bundle.get("auth_commit") or {}
 
@@ -55,15 +57,24 @@ def arbitrate_files(
 
     cps: List[Dict[str, Any]] = []
     if checkpoints_path is not None:
-        raw_cp = json.loads(checkpoints_path.read_text(encoding="utf-8"))
+        raw_cp = json.loads(checkpoints_path.read_text(encoding="utf-8"), object_pairs_hook=_unique)
         cps = _load_checkpoints(raw_cp)
 
-    return verify_dispute_bundle(pk_m, pk_b, bundle, cps)
+    result = verify_dispute_bundle(pk_m, pk_b, bundle, cps)
+    result.details["identity_source"] = "pinned" if pk_buyer else "bundle"
+    if result.valid and not pk_buyer:
+        return DisputeVerdict(False, "UNPINNED_IDENTITIES",
+                              "Consistent with embedded keys only. Supply independently obtained public keys.",
+                              result.checked_consents, result.verified_checkpoints, result.details)
+    if result.valid and not result.verified_checkpoints:
+        return DisputeVerdict(False, "NO_WITNESS", "Authenticated records, no evidence of log completeness.",
+                              result.checked_consents, 0, result.details)
+    return result
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Zero-trust offline Split-Link dispute arbitrator."
+        description="Verify a Split-Link evidence bundle offline."
     )
     parser.add_argument("--bundle", required=True, help="Path to evidence bundle JSON file.")
     parser.add_argument(
@@ -83,7 +94,7 @@ def main() -> int:
             pk_merchant=args.pk_merchant,
             pk_buyer=args.pk_buyer,
         )
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, TypeError, AttributeError, RecursionError) as exc:
         if args.json:
             print(json.dumps({"valid": False, "code": "INPUT_ERROR", "reason": str(exc)}, indent=2))
         else:
@@ -106,6 +117,8 @@ def main() -> int:
             f"[{status}] {verdict.code}: {verdict.reason} "
             f"(consents={verdict.checked_consents}, checkpoints={verdict.verified_checkpoints})"
         )
+    if verdict.code in {"UNPINNED_IDENTITIES", "NO_WITNESS"}:
+        return 3
     return 0 if verdict.valid else 1
 
 

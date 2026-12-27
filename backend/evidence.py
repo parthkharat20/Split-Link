@@ -31,7 +31,8 @@ from backend.protocol.receipts import (
 
 def get_merchant_keypair() -> Tuple[str, str]:
     """Return the server's Ed25519 (sk_hex, pk_hex), deterministically seeded for local runs."""
-    seed = os.getenv("SPLITLINK_MERCHANT_KEY_SEED", "authhorizon-splitlink-merchant-v1")
+    from backend.profile import demo, require_seed
+    seed = "splitlink-local-demo-only" if demo() else require_seed()
     return keypair_from_seed(seed)
 
 

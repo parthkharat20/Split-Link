@@ -220,6 +220,8 @@ class SplitLinkConformanceMachine(RuleBasedStateMachine):
         is_definite=st.booleans(),
     )
     def dispatch_delay_notice(self, target_idx: int, delay_days: int, is_definite: bool) -> None:
+        if self.unknown_intent:
+            return
         _count_rule("dispatch_delay_notice")
         sku = "SKU-BEAR-01" if target_idx == 0 else "SKU-COAT-03"
         item_label = "Precision Bearings" if target_idx == 0 else "Ceramic Coating Kit"
@@ -266,6 +268,8 @@ class SplitLinkConformanceMachine(RuleBasedStateMachine):
         swap_sku=st.sampled_from(["SKU-SWAP-01", "SKU-SWAP-02", "SKU-ROGUE-999"]),
     )
     def buyer_challenge_and_consent(self, choice: str, swap_sku: str) -> None:
+        if self.unknown_intent:
+            return
         _count_rule("buyer_challenge_and_consent")
         ch_res = self.client.post(
             f"/api/orders/{self.oid}/consent-challenge",
@@ -328,9 +332,6 @@ class SplitLinkConformanceMachine(RuleBasedStateMachine):
             "timestamp_utc": ts,
         }
         sub = self.client.post("/api/consent/submit", json=body)
-        if self.unknown_intent:
-            assert sub.status_code == 409
-            return
         if choice == "SWAP" and (swap_sku == "SKU-ROGUE-999" or (swapped_cents or 0) > self.held_cents):
             assert sub.status_code == 400
             return
@@ -357,6 +358,8 @@ class SplitLinkConformanceMachine(RuleBasedStateMachine):
 
     @rule(attack=st.sampled_from(["unauth", "wrong_sig", "replay_cap", "bad_pki", "sub_cent"]))
     def adversarial_attack_probe(self, attack: str) -> None:
+        if self.unknown_intent:
+            return
         _count_rule("adversarial_attack_probe")
         if attack == "unauth":
             r = self.client.post("/api/consent/submit", json={"order_id": self.oid, "choice": "CANCEL"})
@@ -417,6 +420,8 @@ class SplitLinkConformanceMachine(RuleBasedStateMachine):
 
     @rule(jump_days=st.sampled_from([2, 8, 35]))
     def advance_clock_and_evaluate(self, jump_days: int) -> None:
+        if self.unknown_intent:
+            return
         _count_rule("advance_clock_and_evaluate")
         self.current_clock = self.current_clock + timedelta(days=jump_days)
         r = self.client.post(f"/api/orders/{self.oid}/evaluate-deadline")
@@ -494,16 +499,21 @@ class SplitLinkConformanceMachine(RuleBasedStateMachine):
             assert r.status_code == 504
             self.unknown_intent = True
             rec = self.client.post(f"/api/orders/{self.oid}/recover-intents")
-            assert rec.status_code == 200
+            assert rec.status_code == 200 and not rec.json()["unresolved_intents"]
             self.unknown_intent = False
         else:
             self.gw.simulate_ghost_capture = True
             r = self.client.post(f"/api/orders/{self.oid}/ship-partial")
             self.gw.simulate_ghost_capture = False
             assert r.status_code == 502
+            receipt = self.client.post(f"/api/orders/{self.oid}/recover-intents").json()
+            assert receipt["unresolved_intents"] and not receipt["resolved_intents"]
+            self.unknown_intent = True
 
     @invariant()
     def ledger_and_offline_arbitrator_invariant(self) -> None:
+        if self.unknown_intent:
+            assert self.client.post(f"/api/orders/{self.oid}/ship-partial").status_code == 409
         o = self.client.get(f"/api/orders/{self.oid}").json()
         assert o["status"] == self.status
         assert o["captured_cents"] == self.captured_cents

@@ -74,17 +74,16 @@ def _apply_sqlite_migrations() -> None:
         cols = _table_columns(conn, "orders")
         # Legacy v0 float schema had `total_amount FLOAT NOT NULL` without `total_cents`.
         if cols and "total_amount" in cols and "total_cents" not in cols:
-            conn.close()
-            Base.metadata.drop_all(bind=engine)
-            Base.metadata.create_all(bind=engine)
+            raise RuntimeError("Legacy orders schema. Back up the database and migrate a copy offline.")
 
 
 def init_db() -> None:
-    """Create all tables in SQLite and migrate legacy float schemas to Split-Link minor units."""
-    Base.metadata.create_all(bind=engine)
+    """Refuse incompatible databases before creating any new tables."""
+    from backend.profile import demo
     _apply_sqlite_migrations()
+    Base.metadata.create_all(bind=engine)
 
-    if os.getenv("AUTO_SEED_DEMO_DATA", "true").lower() == "true":
+    if demo() and os.getenv("AUTO_SEED_DEMO_DATA", "true").lower() == "true":
         with SessionLocal() as db:
             seed_demo_data(db)
 

@@ -1,0 +1,85 @@
+[
+  {
+    "auth": "id-1",
+    "epoch": 0,
+    "kind": "authorized",
+    "order": 1,
+    "seq": 1,
+    "total": 9000
+  },
+  {
+    "auth": "id-1",
+    "epoch": 0,
+    "kind": "committed",
+    "order": 1,
+    "seq": 2
+  },
+  {
+    "amount": 6000,
+    "auth": "id-1",
+    "epoch": 0,
+    "items": [
+      0,
+      1
+    ],
+    "kind": "capture",
+    "order": 1,
+    "seq": 3
+  },
+  {
+    "auth": "id-2",
+    "epoch": 1,
+    "kind": "rotated",
+    "order": 1,
+    "previous": "id-1",
+    "seq": 4
+  },
+  {
+    "auth": "id-3",
+    "epoch": 2,
+    "kind": "rotated",
+    "order": 1,
+    "previous": "id-2",
+    "seq": 5
+  },
+  {
+    "auth": "id-3",
+    "epoch": 2,
+    "item": 2,
+    "kind": "notice",
+    "notice": "id-4",
+    "order": 1,
+    "requires_consent": true,
+    "seq": 6
+  },
+  {
+    "auth": "id-3",
+    "choice": "SWAP",
+    "epoch": 2,
+    "item": 2,
+    "kind": "consent",
+    "notice": "id-4",
+    "order": 1,
+    "seq": 7
+  },
+  {
+    "amount": 2800,
+    "auth": "id-3",
+    "epoch": 2,
+    "items": [
+      2
+    ],
+    "kind": "capture",
+    "order": 1,
+    "release": 200,
+    "seq": 8
+  },
+  {
+    "auth": "id-3",
+    "epoch": 2,
+    "held": 0,
+    "kind": "checkpoint",
+    "order": 1,
+    "seq": 9
+  }
+]
