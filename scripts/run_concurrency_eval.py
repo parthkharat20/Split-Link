@@ -275,13 +275,15 @@ def run_same_order_barrier_races(worker_counts: Tuple[int, ...] = (2, 4, 8, 16))
 def run_lock_contention_ablation(
     worker_counts: Tuple[int, ...] = (2, 4, 8, 16),
     rtt_ms_list: Tuple[int, ...] = (100, 200),
+    *, split_first: bool = False,
 ) -> List[Dict[str, Any]]:
     """Compare `split_phase` vs `coarse_blocking` SQLite locks across concurrent orders & gateway RTT."""
     rows: List[Dict[str, Any]] = []
     for rtt_ms in rtt_ms_list:
         for workers in worker_counts:
             mode_metrics: Dict[str, Dict[str, Any]] = {}
-            for mode in ("coarse_blocking", "split_phase"):
+            modes = ("coarse_blocking", "split_phase")
+            for mode in reversed(modes) if split_first else modes:
                 with isolated_eval_env(locking_mode=mode, rtt_seconds=0.0) as (gw, coord, sf):
                     setup_client = TestClient(app)
                     order_ids = [_create_and_authorize_order(setup_client)["order_id"] for _ in range(workers)]
