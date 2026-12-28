@@ -1,0 +1,20 @@
+{
+  "start": "2026-12-28T04:51:03.675872+00:00",
+  "seed": 20261228,
+  "reps": 30,
+  "python": "3.13.4",
+  "system": "Darwin",
+  "machine": "arm64",
+  "cpu_count": 8,
+  "sqlite": "3.49.1",
+  "timer": "perf_counter",
+  "revision": "10cd2262bb71f457d36c648520aa6f52c5405d03",
+  "source": {
+    "scripts/run_concurrency_eval.py": "16dda001ddd168860a0799a7c36d36a9577bbb0a818c0190451a373eae310f13",
+    "scripts/paired_contention.py": "6012dd8cdd974c0eb63713e1ef98b57f20d060c82fbd1e3b70d53c8fcbf3ca6f",
+    "backend/gateway/intent_runner.py": "13a1eb6c693bdbf9855176046b794afeb9e26b3d056e6c3071beb410c6841af7",
+    "requirements-research.txt": "cd4d50da06e4feb2bd2f422937b180aa17ef3918f02b868dc680414aa529b636"
+  },
+  "end": "2026-12-28T04:59:12.882837+00:00",
+  "pairs_sha256": "95fd5b64762a1e3ca5d89972b88b002f1b090511e97bb84f8e9c7c9c6de2e385"
+}

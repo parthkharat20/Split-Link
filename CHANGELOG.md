@@ -1,5 +1,13 @@
 # Changes after the submitted revision
 
+## 1.2.0
+
+- Counterbalanced the order of execution across 240 pairs and published the raw timings, analysis and uncertainty intervals.
+- Checked the sequential settlement invariant and compared the same rule with six API histories.
+- Added a network-isolated reproduction target and separate Linux prover and measurement jobs.
+
+## Earlier work
+
 - The research profile requires a merchant identity, an API credential and an independently generated buyer key. The original demo remains opt-in.
 - Recovery distinguishes a confirmed unsent request from an unknown outcome. The restart tests check both reservations and uncertain captures.
 - The event stream records committed changes. A separate checker and a local buyer client exercise the order lifecycle.

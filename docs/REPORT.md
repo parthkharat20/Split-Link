@@ -19,11 +19,19 @@ The reference theory relies on a retirement restriction. Omitting it gives a nin
 | Per-item settlement slots | 9/9 checks verified | One rotation, spent items stay spent |
 | Reduced two-rotation model | 3/3 checks verified | Settlement only, two items |
 
-The two one-rotation theories each include five safety checks and four reachability witnesses. The witnesses rule out selected vacuous successes, including a stock capture followed by rotation and delayed settlement. The two-rotation result covers settlement only. No proof here establishes arbitrary rotation depth, implementation refinement, dispute completeness or universal non-equivocation.
+The two one-rotation theories each include five safety checks and four reachability witnesses. The witnesses rule out selected vacuous successes, including a stock capture followed by rotation and delayed settlement. The two-rotation result covers settlement only. These Tamarin checks do not establish arbitrary rotation depth, implementation refinement, dispute completeness or universal non-equivocation.
 
 An independent bounded search found satisfying traces for all five naive cases. The five corresponding Split-Link queries were unsatisfiable through six steps. The bound applies to those queries alone.
 
 The 21 additional checks comprise 12 safety checks and nine witnesses across three models. They include related statements under different encodings. [Model assumptions and commands](../formal/README.md)
+
+## What changes after the second rotation?
+
+For one arbitrary item, let the state be its current epoch, a spent bit and a count of accepted payments. The [transition rule](../formal/settlement.py) checks the epoch and the bit. The count is an observation only. Rotation increments the epoch while retaining the bit, and payment for another item leaves this slot alone.
+
+The invariant says that the epoch is nonnegative and the count equals one exactly when the bit is set, and zero otherwise. Z3 found no violation in the base or preservation checks, nor in four consequences for current authority, payment count, rotation and unrelated items. Two satisfiable cases check that the preconditions permit rotation after payment and payment after rotation. Induction covers any finite number of sequential steps in this abstraction. It assumes a single history, atomic transitions and stable item identities. Concurrency, signatures, amounts, consent and failure recovery lie outside this argument.
+
+We then executed the research API against the mock processor after 1, 2, 3, 4, 8 and 16 rotations. The [projection](../monitor/correspondence.py) first requires a complete trace from the order checker. It maps each change of handle to the next epoch and each captured cart index to its slot, then applies the same transition in concrete mode. All [six histories](../results/research/correspondence.json) preserved the two already paid slots and settled the replacement once. This tests the mapping on selected histories. An omitted event, an unobserved processor effect or an execution outside this sample could still invalidate the correspondence.
 
 ## Buyer-held evidence
 
@@ -35,7 +43,28 @@ With Python 3.13.4 on macOS arm64, the nine-event trace took **5.00 µs at p50, 
 
 ## Independent orders and write locks
 
-Each cell uses five repetitions on independent orders with a mock gateway. The coarse coordinator holds SQLite’s write lock across the gateway call. Split-phase execution commits the reservation and releases the lock before the call. The table reports mean wall time and mean of the per-repetition speedup ratios.
+The coarse implementation holds the database write lock during a simulated payment. The split-phase implementation commits its reservation first. To separate the timing result from run order, we specified a [counterbalanced study](CONTENTION_PLAN.md) in commit [10cd226](https://github.com/parthkharat20/Split-Link/commit/10cd2262bb71f457d36c648520aa6f52c5405d03) before measuring. The design followed the pilot below. It was recorded locally without external registration.
+
+Each pair ran the same workload on fresh databases. We shuffled workloads within rounds and ran each implementation first 15 times per cell. The unit of analysis is a pair. A ratio above one favors split-phase execution. The final two means split the pairs by which coordinator ran first.
+
+| Delay | Orders | Mean | Median | 95% interval | Coarse first | Split first | Split faster |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 100 ms | 2 | 2.070 | 1.968 | 1.960–2.247 | 2.189 | 1.950 | 30/30 |
+| 100 ms | 4 | 4.243 | 4.456 | 4.068–4.408 | 4.155 | 4.332 | 30/30 |
+| 100 ms | 8 | 6.683 | 7.010 | 5.990–7.281 | 6.431 | 6.936 | 29/30 |
+| 100 ms | 16 | 8.304 | 8.822 | 7.468–9.104 | 8.081 | 8.526 | 30/30 |
+| 200 ms | 2 | 2.104 | 2.118 | 2.073–2.132 | 2.119 | 2.089 | 30/30 |
+| 200 ms | 4 | 4.059 | 4.118 | 3.882–4.228 | 4.137 | 3.980 | 30/30 |
+| 200 ms | 8 | 7.068 | 7.042 | 6.851–7.294 | 7.214 | 6.921 | 30/30 |
+| 200 ms | 16 | 9.831 | 10.187 | 8.805–10.830 | 10.404 | 9.259 | 30/30 |
+
+The primary estimate was **9.831×** at 16 orders and 200 ms. The 1.145 difference between the order-specific means warrants reporting both strata. Across 480 timed batches, all 3,600 shipment requests succeeded and the accounting checks passed. The first pair, eight orders at 100 ms, took 1,333.60 ms with the coarse lock and 3,448.72 ms with split-phase execution. We retained that reversal. The samples cannot distinguish a scheduling delay from another cause.
+
+The [analysis](../scripts/analyze_pairs.py) resamples pairs 10,000 times within execution order, reporting the 2.5th and 97.5th percentiles of the mean ratio. Intervals describe within-run variation under exchangeability within each stratum. Host load may correlate adjacent timings. These are pointwise intervals on one macOS arm64 machine with SQLite 3.49.1, with no adjustment for comparisons across workloads. Sleeping payment calls approximate waiting time only. [Per-request samples and run metadata](../results/research/paired/)
+
+### Fixed-order pilot
+
+Each pilot cell uses five repetitions on independent orders with a mock gateway. The coarse coordinator holds SQLite’s write lock across the gateway call. Split-phase execution commits the reservation and releases the lock before the call. The table reports mean wall time and mean of the per-repetition speedup ratios.
 
 | Injected delay | Orders | Coarse mean | Split-phase mean | Ratio, mean ± sample SD |
 |---|---:|---:|---:|---:|
@@ -68,4 +97,4 @@ The [recorded run](../results/research/conformance.json) requested 300 examples 
 
 The [Tamarin manual](https://tamarin-prover.com/manual/master/book/007_property-specification.html) explains the difference between existence witnesses and universal trace properties. [SpecMon](https://arxiv.org/abs/2409.02918) provides a point of comparison for runtime monitoring. Our checker consumes application events after commit and is handwritten. It has no verified mapping from implementation calls to symbolic transitions.
 
-Questions still open include arbitrary rotation depth, independently verifiable payment-processor receipts, log completeness after the latest buyer checkpoint and safe automatic resolution of uncertain requests. No live gateway measurement is used in the timing results.
+Questions still open include arbitrary rotation depth in the full protocol, independently verifiable payment-processor receipts, log completeness after the latest buyer checkpoint and safe automatic resolution of uncertain requests. No live gateway measurement is used in the timing results.

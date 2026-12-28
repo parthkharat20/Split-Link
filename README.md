@@ -23,11 +23,12 @@ The command checks the stored records, creates an isolated order, compares its n
 
 - Removing the original retirement restriction exposes a nine-step counterexample. Three alternative settlement models pass 21 checks, including reachability witnesses. The two-rotation model covers a reduced protocol.
 - Eight same-order races each admitted one request. A fresh process refused to retry an unresolved payment in both restart tests.
-- For 16 independent orders and 200 ms of simulated gateway delay, the mean throughput ratio was **10.71×** over five paired runs. This measures lock contention under an injected delay.
+- A sequential item model preserves its one-payment limit through arbitrarily many authorization changes. Six completed API orders matched its transitions at depths from 1 to 16. The implementation check covers those traces only.
+- For 16 independent orders at 200 ms of simulated delay, the coarse coordinator took **9.83×** as long on average across 30 paired ratios. Across all eight workloads, split-phase execution finished sooner in 239 of 240 pairs.
 
-![Throughput ratios for five paired runs at each order count and simulated delay](docs/figures/contention.svg)
+![Mean elapsed time ratios and stratified intervals for eight workloads](docs/figures/paired.svg)
 
-`make benchmark` reruns conformance and contention experiments. `make formal` reruns the symbolic and bounded checks with Tamarin, Maude and Z3. [Installation and interpretation](docs/VERIFICATION.md)
+The [measurement plan](docs/CONTENTION_PLAN.md), [raw pairs](results/research/paired/) and [analysis](scripts/analyze_pairs.py) accompany the report. Run `make paired` for a new timing study. Use `make container` for an isolated replay of the committed revision and `make formal` for the Tamarin and bounded checks. [Installation and interpretation](docs/VERIFICATION.md)
 
 ## Scope
 

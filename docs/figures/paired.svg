@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 408" role="img">
+<title>Mean paired speedup and 95% stratified bootstrap intervals</title>
+<rect width="880" height="408" fill="white"/>
+<g font-family="Arial,sans-serif" font-size="15" fill="#19344b">
+<text x="20" y="30" font-size="19" font-weight="bold">Elapsed time ratio across 30 pairs per workload</text>
+<text x="20" y="61">Delay</text><text x="103" y="61">Orders</text>
+<text x="650" y="61">Mean and 95% interval</text>
+<path d="M182.0 70v265" stroke="#d8e2ea"/><text x="182.0" y="358" text-anchor="middle">0×</text>
+<path d="M253.67 70v265" stroke="#d8e2ea"/><text x="253.67" y="358" text-anchor="middle">2×</text>
+<path d="M325.33 70v265" stroke="#d8e2ea"/><text x="325.33" y="358" text-anchor="middle">4×</text>
+<path d="M397.0 70v265" stroke="#d8e2ea"/><text x="397.0" y="358" text-anchor="middle">6×</text>
+<path d="M468.67 70v265" stroke="#d8e2ea"/><text x="468.67" y="358" text-anchor="middle">8×</text>
+<path d="M540.33 70v265" stroke="#d8e2ea"/><text x="540.33" y="358" text-anchor="middle">10×</text>
+<path d="M612.0 70v265" stroke="#d8e2ea"/><text x="612.0" y="358" text-anchor="middle">12×</text>
+<path d="M217.83 70v265" stroke="#566672" stroke-dasharray="4 3"/>
+<text x="20" y="97">100 ms</text>
+<text x="130" y="97" text-anchor="middle">2</text>
+<path d="M252.23 92H262.52 M252.23 87v10 M262.52 87v10" stroke="#006e69" stroke-width="2"/>
+<circle cx="256.18" cy="92" r="5" fill="#006e69"/>
+<text x="650" y="97">2.07×   [1.96, 2.25]</text>
+<text x="130" y="128" text-anchor="middle">4</text>
+<path d="M327.77 123H339.95 M327.77 118v10 M339.95 118v10" stroke="#006e69" stroke-width="2"/>
+<circle cx="334.04" cy="123" r="5" fill="#006e69"/>
+<text x="650" y="128">4.24×   [4.07, 4.41]</text>
+<text x="130" y="159" text-anchor="middle">8</text>
+<path d="M396.64 154H442.9 M396.64 149v10 M442.9 149v10" stroke="#006e69" stroke-width="2"/>
+<circle cx="421.47" cy="154" r="5" fill="#006e69"/>
+<text x="650" y="159">6.68×   [5.99, 7.28]</text>
+<text x="130" y="190" text-anchor="middle">16</text>
+<path d="M449.6 185H508.23 M449.6 180v10 M508.23 180v10" stroke="#006e69" stroke-width="2"/>
+<circle cx="479.56" cy="185" r="5" fill="#006e69"/>
+<text x="650" y="190">8.30×   [7.47, 9.10]</text>
+<text x="20" y="231">200 ms</text>
+<text x="130" y="231" text-anchor="middle">2</text>
+<path d="M256.28 226H258.4 M256.28 221v10 M258.4 221v10" stroke="#34498c" stroke-width="2"/>
+<circle cx="257.39" cy="226" r="5" fill="#34498c"/>
+<text x="650" y="231">2.10×   [2.07, 2.13]</text>
+<text x="130" y="262" text-anchor="middle">4</text>
+<path d="M321.11 257H333.5 M321.11 252v10 M333.5 252v10" stroke="#34498c" stroke-width="2"/>
+<circle cx="327.45" cy="257" r="5" fill="#34498c"/>
+<text x="650" y="262">4.06×   [3.88, 4.23]</text>
+<text x="130" y="293" text-anchor="middle">8</text>
+<path d="M427.49 288H443.37 M427.49 283v10 M443.37 283v10" stroke="#34498c" stroke-width="2"/>
+<circle cx="435.27" cy="288" r="5" fill="#34498c"/>
+<text x="650" y="293">7.07×   [6.85, 7.29]</text>
+<text x="130" y="324" text-anchor="middle">16</text>
+<path d="M497.51 319H570.08 M497.51 314v10 M570.08 314v10" stroke="#34498c" stroke-width="2"/>
+<circle cx="534.28" cy="319" r="5" fill="#34498c"/>
+<text x="650" y="324">9.83×   [8.80, 10.83]</text>
+<text x="20" y="391">Dashed line marks equal time. Ratios above one favor split-phase execution. Delays are simulated.</text></g></svg>

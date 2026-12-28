@@ -16,7 +16,7 @@ CART = [dict(sku=sku, name=name, amount=30, quantity=1) for sku, name in
         [("SKU-BEAR-01", "Bearings"), ("SKU-PUMP-02", "Pump"), ("SKU-COAT-03", "Coating Kit")]]
 
 
-def workflow(client, pk):
+def workflow(client, pk, rotations=2):
     from backend.protocol import verify_dispute_bundle
 
     def post(path, **kwargs):
@@ -31,7 +31,9 @@ def workflow(client, pk):
     signature = buyer.commit(order, post(route + "authorize"))
     post(route + "commit-auth", headers=headers, json={"buyer_auth_sig": signature})
     post(route + "ship-partial")
-    for _ in range(2):
+    if rotations < 1:
+        raise ValueError('At least one rotation required')
+    for _ in range(rotations):
         latest = post(route + "reauthorize")
     post("/api/supplier/parse-notice", json=dict(order_id=order["order_id"],
          raw_text="Notice regarding Ceramic Coating Kit (SKU-COAT-03). Rescheduled to 2027-01-11."))

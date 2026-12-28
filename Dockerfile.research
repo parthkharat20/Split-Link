@@ -1,0 +1,23 @@
+FROM python:3.13-slim-bookworm
+ARG SOURCE_REVISION=unversioned
+ENV SOURCE_REVISION=${SOURCE_REVISION} PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN apt-get update && apt-get install --no-install-recommends -y make && rm -rf /var/lib/apt/lists/*
+WORKDIR /study
+COPY requirements-research.txt .
+RUN python -m pip install --no-cache-dir -r requirements-research.txt && python -m pip check
+RUN useradd -m researcher && chown researcher /study
+USER researcher
+COPY --chown=researcher Makefile ./
+COPY --chown=researcher scripts/ scripts/
+COPY --chown=researcher tests/ tests/
+COPY --chown=researcher results/ results/
+COPY --chown=researcher docs/ docs/
+COPY --chown=researcher openapi.json pytest.ini conftest.py ./
+COPY --chown=researcher backend/ backend/
+COPY --chown=researcher client/ client/
+COPY --chown=researcher examples/ examples/
+COPY --chown=researcher formal/ formal/
+COPY --chown=researcher monitor/ monitor/
+COPY --chown=researcher eval/ eval/
+COPY --chown=researcher evidence/ evidence/
+CMD ["make", "reproduce"]

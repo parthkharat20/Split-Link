@@ -1,0 +1,1150 @@
+{
+  "obligations": {
+    "at_most_once": "unsat",
+    "current_only": "unsat",
+    "enabled_capture_after_rotation": "sat",
+    "enabled_rotation_after_payment": "sat",
+    "inductive_step": "unsat",
+    "initial": "unsat",
+    "rotation_keeps_spent": "unsat",
+    "unrelated_item_unchanged": "unsat"
+  },
+  "traces": [
+    {
+      "depth": 1,
+      "events": [
+        {
+          "auth": "id-1",
+          "epoch": 0,
+          "kind": "authorized",
+          "order": 1,
+          "seq": 1,
+          "total": 9000
+        },
+        {
+          "auth": "id-1",
+          "epoch": 0,
+          "kind": "committed",
+          "order": 1,
+          "seq": 2
+        },
+        {
+          "amount": 6000,
+          "auth": "id-1",
+          "epoch": 0,
+          "items": [
+            0,
+            1
+          ],
+          "kind": "capture",
+          "order": 1,
+          "seq": 3
+        },
+        {
+          "auth": "id-2",
+          "epoch": 1,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-1",
+          "seq": 4
+        },
+        {
+          "auth": "id-2",
+          "epoch": 1,
+          "item": 2,
+          "kind": "notice",
+          "notice": "id-3",
+          "order": 1,
+          "requires_consent": true,
+          "seq": 5
+        },
+        {
+          "auth": "id-2",
+          "choice": "SWAP",
+          "epoch": 1,
+          "item": 2,
+          "kind": "consent",
+          "notice": "id-3",
+          "order": 1,
+          "seq": 6
+        },
+        {
+          "amount": 2800,
+          "auth": "id-2",
+          "epoch": 1,
+          "items": [
+            2
+          ],
+          "kind": "capture",
+          "order": 1,
+          "release": 200,
+          "seq": 7
+        },
+        {
+          "auth": "id-2",
+          "epoch": 1,
+          "held": 0,
+          "kind": "checkpoint",
+          "order": 1,
+          "seq": 8
+        }
+      ],
+      "projection": [
+        {
+          "action": "capture",
+          "epoch": 0,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 3
+        },
+        {
+          "action": "rotated",
+          "epoch": 1,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 4
+        },
+        {
+          "action": "capture",
+          "epoch": 1,
+          "paid": [
+            0,
+            1,
+            2
+          ],
+          "seq": 7
+        }
+      ]
+    },
+    {
+      "depth": 2,
+      "events": [
+        {
+          "auth": "id-1",
+          "epoch": 0,
+          "kind": "authorized",
+          "order": 1,
+          "seq": 1,
+          "total": 9000
+        },
+        {
+          "auth": "id-1",
+          "epoch": 0,
+          "kind": "committed",
+          "order": 1,
+          "seq": 2
+        },
+        {
+          "amount": 6000,
+          "auth": "id-1",
+          "epoch": 0,
+          "items": [
+            0,
+            1
+          ],
+          "kind": "capture",
+          "order": 1,
+          "seq": 3
+        },
+        {
+          "auth": "id-2",
+          "epoch": 1,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-1",
+          "seq": 4
+        },
+        {
+          "auth": "id-3",
+          "epoch": 2,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-2",
+          "seq": 5
+        },
+        {
+          "auth": "id-3",
+          "epoch": 2,
+          "item": 2,
+          "kind": "notice",
+          "notice": "id-4",
+          "order": 1,
+          "requires_consent": true,
+          "seq": 6
+        },
+        {
+          "auth": "id-3",
+          "choice": "SWAP",
+          "epoch": 2,
+          "item": 2,
+          "kind": "consent",
+          "notice": "id-4",
+          "order": 1,
+          "seq": 7
+        },
+        {
+          "amount": 2800,
+          "auth": "id-3",
+          "epoch": 2,
+          "items": [
+            2
+          ],
+          "kind": "capture",
+          "order": 1,
+          "release": 200,
+          "seq": 8
+        },
+        {
+          "auth": "id-3",
+          "epoch": 2,
+          "held": 0,
+          "kind": "checkpoint",
+          "order": 1,
+          "seq": 9
+        }
+      ],
+      "projection": [
+        {
+          "action": "capture",
+          "epoch": 0,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 3
+        },
+        {
+          "action": "rotated",
+          "epoch": 1,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 4
+        },
+        {
+          "action": "rotated",
+          "epoch": 2,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 5
+        },
+        {
+          "action": "capture",
+          "epoch": 2,
+          "paid": [
+            0,
+            1,
+            2
+          ],
+          "seq": 8
+        }
+      ]
+    },
+    {
+      "depth": 3,
+      "events": [
+        {
+          "auth": "id-1",
+          "epoch": 0,
+          "kind": "authorized",
+          "order": 1,
+          "seq": 1,
+          "total": 9000
+        },
+        {
+          "auth": "id-1",
+          "epoch": 0,
+          "kind": "committed",
+          "order": 1,
+          "seq": 2
+        },
+        {
+          "amount": 6000,
+          "auth": "id-1",
+          "epoch": 0,
+          "items": [
+            0,
+            1
+          ],
+          "kind": "capture",
+          "order": 1,
+          "seq": 3
+        },
+        {
+          "auth": "id-2",
+          "epoch": 1,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-1",
+          "seq": 4
+        },
+        {
+          "auth": "id-3",
+          "epoch": 2,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-2",
+          "seq": 5
+        },
+        {
+          "auth": "id-4",
+          "epoch": 3,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-3",
+          "seq": 6
+        },
+        {
+          "auth": "id-4",
+          "epoch": 3,
+          "item": 2,
+          "kind": "notice",
+          "notice": "id-5",
+          "order": 1,
+          "requires_consent": true,
+          "seq": 7
+        },
+        {
+          "auth": "id-4",
+          "choice": "SWAP",
+          "epoch": 3,
+          "item": 2,
+          "kind": "consent",
+          "notice": "id-5",
+          "order": 1,
+          "seq": 8
+        },
+        {
+          "amount": 2800,
+          "auth": "id-4",
+          "epoch": 3,
+          "items": [
+            2
+          ],
+          "kind": "capture",
+          "order": 1,
+          "release": 200,
+          "seq": 9
+        },
+        {
+          "auth": "id-4",
+          "epoch": 3,
+          "held": 0,
+          "kind": "checkpoint",
+          "order": 1,
+          "seq": 10
+        }
+      ],
+      "projection": [
+        {
+          "action": "capture",
+          "epoch": 0,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 3
+        },
+        {
+          "action": "rotated",
+          "epoch": 1,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 4
+        },
+        {
+          "action": "rotated",
+          "epoch": 2,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 5
+        },
+        {
+          "action": "rotated",
+          "epoch": 3,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 6
+        },
+        {
+          "action": "capture",
+          "epoch": 3,
+          "paid": [
+            0,
+            1,
+            2
+          ],
+          "seq": 9
+        }
+      ]
+    },
+    {
+      "depth": 4,
+      "events": [
+        {
+          "auth": "id-1",
+          "epoch": 0,
+          "kind": "authorized",
+          "order": 1,
+          "seq": 1,
+          "total": 9000
+        },
+        {
+          "auth": "id-1",
+          "epoch": 0,
+          "kind": "committed",
+          "order": 1,
+          "seq": 2
+        },
+        {
+          "amount": 6000,
+          "auth": "id-1",
+          "epoch": 0,
+          "items": [
+            0,
+            1
+          ],
+          "kind": "capture",
+          "order": 1,
+          "seq": 3
+        },
+        {
+          "auth": "id-2",
+          "epoch": 1,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-1",
+          "seq": 4
+        },
+        {
+          "auth": "id-3",
+          "epoch": 2,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-2",
+          "seq": 5
+        },
+        {
+          "auth": "id-4",
+          "epoch": 3,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-3",
+          "seq": 6
+        },
+        {
+          "auth": "id-5",
+          "epoch": 4,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-4",
+          "seq": 7
+        },
+        {
+          "auth": "id-5",
+          "epoch": 4,
+          "item": 2,
+          "kind": "notice",
+          "notice": "id-6",
+          "order": 1,
+          "requires_consent": true,
+          "seq": 8
+        },
+        {
+          "auth": "id-5",
+          "choice": "SWAP",
+          "epoch": 4,
+          "item": 2,
+          "kind": "consent",
+          "notice": "id-6",
+          "order": 1,
+          "seq": 9
+        },
+        {
+          "amount": 2800,
+          "auth": "id-5",
+          "epoch": 4,
+          "items": [
+            2
+          ],
+          "kind": "capture",
+          "order": 1,
+          "release": 200,
+          "seq": 10
+        },
+        {
+          "auth": "id-5",
+          "epoch": 4,
+          "held": 0,
+          "kind": "checkpoint",
+          "order": 1,
+          "seq": 11
+        }
+      ],
+      "projection": [
+        {
+          "action": "capture",
+          "epoch": 0,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 3
+        },
+        {
+          "action": "rotated",
+          "epoch": 1,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 4
+        },
+        {
+          "action": "rotated",
+          "epoch": 2,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 5
+        },
+        {
+          "action": "rotated",
+          "epoch": 3,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 6
+        },
+        {
+          "action": "rotated",
+          "epoch": 4,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 7
+        },
+        {
+          "action": "capture",
+          "epoch": 4,
+          "paid": [
+            0,
+            1,
+            2
+          ],
+          "seq": 10
+        }
+      ]
+    },
+    {
+      "depth": 8,
+      "events": [
+        {
+          "auth": "id-1",
+          "epoch": 0,
+          "kind": "authorized",
+          "order": 1,
+          "seq": 1,
+          "total": 9000
+        },
+        {
+          "auth": "id-1",
+          "epoch": 0,
+          "kind": "committed",
+          "order": 1,
+          "seq": 2
+        },
+        {
+          "amount": 6000,
+          "auth": "id-1",
+          "epoch": 0,
+          "items": [
+            0,
+            1
+          ],
+          "kind": "capture",
+          "order": 1,
+          "seq": 3
+        },
+        {
+          "auth": "id-2",
+          "epoch": 1,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-1",
+          "seq": 4
+        },
+        {
+          "auth": "id-3",
+          "epoch": 2,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-2",
+          "seq": 5
+        },
+        {
+          "auth": "id-4",
+          "epoch": 3,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-3",
+          "seq": 6
+        },
+        {
+          "auth": "id-5",
+          "epoch": 4,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-4",
+          "seq": 7
+        },
+        {
+          "auth": "id-6",
+          "epoch": 5,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-5",
+          "seq": 8
+        },
+        {
+          "auth": "id-7",
+          "epoch": 6,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-6",
+          "seq": 9
+        },
+        {
+          "auth": "id-8",
+          "epoch": 7,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-7",
+          "seq": 10
+        },
+        {
+          "auth": "id-9",
+          "epoch": 8,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-8",
+          "seq": 11
+        },
+        {
+          "auth": "id-9",
+          "epoch": 8,
+          "item": 2,
+          "kind": "notice",
+          "notice": "id-10",
+          "order": 1,
+          "requires_consent": true,
+          "seq": 12
+        },
+        {
+          "auth": "id-9",
+          "choice": "SWAP",
+          "epoch": 8,
+          "item": 2,
+          "kind": "consent",
+          "notice": "id-10",
+          "order": 1,
+          "seq": 13
+        },
+        {
+          "amount": 2800,
+          "auth": "id-9",
+          "epoch": 8,
+          "items": [
+            2
+          ],
+          "kind": "capture",
+          "order": 1,
+          "release": 200,
+          "seq": 14
+        },
+        {
+          "auth": "id-9",
+          "epoch": 8,
+          "held": 0,
+          "kind": "checkpoint",
+          "order": 1,
+          "seq": 15
+        }
+      ],
+      "projection": [
+        {
+          "action": "capture",
+          "epoch": 0,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 3
+        },
+        {
+          "action": "rotated",
+          "epoch": 1,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 4
+        },
+        {
+          "action": "rotated",
+          "epoch": 2,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 5
+        },
+        {
+          "action": "rotated",
+          "epoch": 3,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 6
+        },
+        {
+          "action": "rotated",
+          "epoch": 4,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 7
+        },
+        {
+          "action": "rotated",
+          "epoch": 5,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 8
+        },
+        {
+          "action": "rotated",
+          "epoch": 6,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 9
+        },
+        {
+          "action": "rotated",
+          "epoch": 7,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 10
+        },
+        {
+          "action": "rotated",
+          "epoch": 8,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 11
+        },
+        {
+          "action": "capture",
+          "epoch": 8,
+          "paid": [
+            0,
+            1,
+            2
+          ],
+          "seq": 14
+        }
+      ]
+    },
+    {
+      "depth": 16,
+      "events": [
+        {
+          "auth": "id-1",
+          "epoch": 0,
+          "kind": "authorized",
+          "order": 1,
+          "seq": 1,
+          "total": 9000
+        },
+        {
+          "auth": "id-1",
+          "epoch": 0,
+          "kind": "committed",
+          "order": 1,
+          "seq": 2
+        },
+        {
+          "amount": 6000,
+          "auth": "id-1",
+          "epoch": 0,
+          "items": [
+            0,
+            1
+          ],
+          "kind": "capture",
+          "order": 1,
+          "seq": 3
+        },
+        {
+          "auth": "id-2",
+          "epoch": 1,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-1",
+          "seq": 4
+        },
+        {
+          "auth": "id-3",
+          "epoch": 2,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-2",
+          "seq": 5
+        },
+        {
+          "auth": "id-4",
+          "epoch": 3,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-3",
+          "seq": 6
+        },
+        {
+          "auth": "id-5",
+          "epoch": 4,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-4",
+          "seq": 7
+        },
+        {
+          "auth": "id-6",
+          "epoch": 5,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-5",
+          "seq": 8
+        },
+        {
+          "auth": "id-7",
+          "epoch": 6,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-6",
+          "seq": 9
+        },
+        {
+          "auth": "id-8",
+          "epoch": 7,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-7",
+          "seq": 10
+        },
+        {
+          "auth": "id-9",
+          "epoch": 8,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-8",
+          "seq": 11
+        },
+        {
+          "auth": "id-10",
+          "epoch": 9,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-9",
+          "seq": 12
+        },
+        {
+          "auth": "id-11",
+          "epoch": 10,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-10",
+          "seq": 13
+        },
+        {
+          "auth": "id-12",
+          "epoch": 11,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-11",
+          "seq": 14
+        },
+        {
+          "auth": "id-13",
+          "epoch": 12,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-12",
+          "seq": 15
+        },
+        {
+          "auth": "id-14",
+          "epoch": 13,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-13",
+          "seq": 16
+        },
+        {
+          "auth": "id-15",
+          "epoch": 14,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-14",
+          "seq": 17
+        },
+        {
+          "auth": "id-16",
+          "epoch": 15,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-15",
+          "seq": 18
+        },
+        {
+          "auth": "id-17",
+          "epoch": 16,
+          "kind": "rotated",
+          "order": 1,
+          "previous": "id-16",
+          "seq": 19
+        },
+        {
+          "auth": "id-17",
+          "epoch": 16,
+          "item": 2,
+          "kind": "notice",
+          "notice": "id-18",
+          "order": 1,
+          "requires_consent": true,
+          "seq": 20
+        },
+        {
+          "auth": "id-17",
+          "choice": "SWAP",
+          "epoch": 16,
+          "item": 2,
+          "kind": "consent",
+          "notice": "id-18",
+          "order": 1,
+          "seq": 21
+        },
+        {
+          "amount": 2800,
+          "auth": "id-17",
+          "epoch": 16,
+          "items": [
+            2
+          ],
+          "kind": "capture",
+          "order": 1,
+          "release": 200,
+          "seq": 22
+        },
+        {
+          "auth": "id-17",
+          "epoch": 16,
+          "held": 0,
+          "kind": "checkpoint",
+          "order": 1,
+          "seq": 23
+        }
+      ],
+      "projection": [
+        {
+          "action": "capture",
+          "epoch": 0,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 3
+        },
+        {
+          "action": "rotated",
+          "epoch": 1,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 4
+        },
+        {
+          "action": "rotated",
+          "epoch": 2,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 5
+        },
+        {
+          "action": "rotated",
+          "epoch": 3,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 6
+        },
+        {
+          "action": "rotated",
+          "epoch": 4,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 7
+        },
+        {
+          "action": "rotated",
+          "epoch": 5,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 8
+        },
+        {
+          "action": "rotated",
+          "epoch": 6,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 9
+        },
+        {
+          "action": "rotated",
+          "epoch": 7,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 10
+        },
+        {
+          "action": "rotated",
+          "epoch": 8,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 11
+        },
+        {
+          "action": "rotated",
+          "epoch": 9,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 12
+        },
+        {
+          "action": "rotated",
+          "epoch": 10,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 13
+        },
+        {
+          "action": "rotated",
+          "epoch": 11,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 14
+        },
+        {
+          "action": "rotated",
+          "epoch": 12,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 15
+        },
+        {
+          "action": "rotated",
+          "epoch": 13,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 16
+        },
+        {
+          "action": "rotated",
+          "epoch": 14,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 17
+        },
+        {
+          "action": "rotated",
+          "epoch": 15,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 18
+        },
+        {
+          "action": "rotated",
+          "epoch": 16,
+          "paid": [
+            0,
+            1
+          ],
+          "seq": 19
+        },
+        {
+          "action": "capture",
+          "epoch": 16,
+          "paid": [
+            0,
+            1,
+            2
+          ],
+          "seq": 22
+        }
+      ]
+    }
+  ]
+}
